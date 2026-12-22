@@ -1,4 +1,5 @@
-import AVFoundation
+@preconcurrency import AVFoundation
+import AppKit
 import CoreGraphics
 import CoreImage
 import CoreMediaIO
@@ -58,6 +59,188 @@ enum DeviceCaptureError: LocalizedError {
     }
 }
 
+/// Plays native macOS shutter sound with zero external dependencies.
+@MainActor
+enum ShutterSoundPlayer {
+    private static let cachedSound: NSSound? = {
+        let paths = [
+            "/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/Shutter.aif",
+            "/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/Screen Capture.aif"
+        ]
+        for path in paths where FileManager.default.fileExists(atPath: path) {
+            if let s = NSSound(contentsOfFile: path, byReference: true) {
+                return s
+            }
+        }
+        return NSSound(named: NSSound.Name("Pop"))
+    }()
+
+    static func play() {
+        guard let sound = cachedSound else { return }
+        sound.stop()
+        sound.play()
+    }
+}
+
+/// Streams a live screen preview from physical USB iPhones (AVCaptureSession ~24 fps),
+/// iOS Simulators, or Android ADB devices so users see exactly what is on screen BEFORE capturing.
+@Observable
+@MainActor
+final class LiveDevicePreviewController {
+    var latestFrame: CGImage?
+    var isStreaming: Bool = false
+    var activeDeviceID: String?
+    var previewError: String?
+
+    private var usbSession: AVCaptureSession?
+    private var usbDelegate: ContinuousFrameGrabber?
+    private var pollTask: Task<Void, Never>?
+
+    func start(device: ConnectedMobileDevice) async {
+        stop()
+        activeDeviceID = device.id
+        previewError = nil
+
+        switch device.source {
+        case .iosPhysicalUSB:
+            await startUSBStream(device: device)
+        case .iosSimulator, .androidADB:
+            startPollingStream(device: device)
+        }
+    }
+
+    func stop() {
+        pollTask?.cancel()
+        pollTask = nil
+
+        if let session = usbSession {
+            DispatchQueue.global(qos: .userInitiated).async {
+                session.stopRunning()
+            }
+        }
+        usbSession = nil
+        usbDelegate = nil
+        isStreaming = false
+        activeDeviceID = nil
+    }
+
+    private func startUSBStream(device: ConnectedMobileDevice) async {
+        await DeviceCaptureBridge.enableCMIOScreenCaptureIfNeeded()
+
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        if status == .notDetermined {
+            let granted = await AVCaptureDevice.requestAccess(for: .video)
+            guard granted else {
+                previewError = DeviceCaptureError.cameraPermissionDenied.localizedDescription
+                return
+            }
+        } else if status == .denied || status == .restricted {
+            previewError = DeviceCaptureError.cameraPermissionDenied.localizedDescription
+            return
+        }
+
+        let discovery = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.external],
+            mediaType: .muxed,
+            position: .unspecified
+        )
+        guard let captureDevice = discovery.devices.first(where: { $0.uniqueID == device.id }) else {
+            previewError = DeviceCaptureError.usbDeviceNotFound.localizedDescription
+            return
+        }
+
+        let session = AVCaptureSession()
+        let grabber = ContinuousFrameGrabber { [weak self] frame in
+            Task { @MainActor [weak self] in
+                guard let self, self.activeDeviceID == device.id else { return }
+                self.latestFrame = frame
+            }
+        }
+        let queue = DispatchQueue(label: "com.chanchan.usb.ios.livepreview")
+
+        do {
+            session.beginConfiguration()
+            let input = try AVCaptureDeviceInput(device: captureDevice)
+            guard session.canAddInput(input) else {
+                session.commitConfiguration()
+                previewError = "No se pudo conectar la señal de pantalla USB."
+                return
+            }
+            session.addInput(input)
+
+            let output = AVCaptureVideoDataOutput()
+            output.alwaysDiscardsLateVideoFrames = true
+            output.setSampleBufferDelegate(grabber, queue: queue)
+            guard session.canAddOutput(output) else {
+                session.commitConfiguration()
+                previewError = "No se pudo inicializar la vista previa USB."
+                return
+            }
+            session.addOutput(output)
+            session.commitConfiguration()
+        } catch {
+            previewError = error.localizedDescription
+            return
+        }
+
+        usbSession = session
+        usbDelegate = grabber
+        isStreaming = true
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            session.startRunning()
+        }
+    }
+
+    private func startPollingStream(device: ConnectedMobileDevice) {
+        isStreaming = true
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    let frame = try await DeviceCaptureBridge.captureScreenshot(from: device)
+                    guard !Task.isCancelled else { break }
+                    await MainActor.run {
+                        guard let self, self.activeDeviceID == device.id else { return }
+                        self.latestFrame = frame
+                        self.previewError = nil
+                    }
+                } catch {
+                    guard !Task.isCancelled else { break }
+                    await MainActor.run {
+                        self?.previewError = error.localizedDescription
+                    }
+                }
+                try? await Task.sleep(for: .milliseconds(750))
+            }
+        }
+    }
+
+    private final class ContinuousFrameGrabber: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+        private let onFrame: @Sendable (CGImage) -> Void
+        private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+        private var lastEmitTime: CFTimeInterval = 0
+        private let minInterval: CFTimeInterval = 1.0 / 24.0
+
+        init(onFrame: @escaping @Sendable (CGImage) -> Void) {
+            self.onFrame = onFrame
+        }
+
+        func captureOutput(
+            _ output: AVCaptureOutput,
+            didOutput sampleBuffer: CMSampleBuffer,
+            from connection: AVCaptureConnection
+        ) {
+            let now = CACurrentMediaTime()
+            guard now - lastEmitTime >= minInterval else { return }
+            guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
+            guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return }
+            lastEmitTime = now
+            onFrame(cgImage)
+        }
+    }
+}
+
 /// Discovers and captures screenshots from:
 /// 1) Physical USB iPhones (native macOS CoreMediaIO + AVFoundation screen capture, same as QuickTime Player)
 /// 2) Booted iOS Simulators (`xcrun simctl`)
@@ -86,7 +269,7 @@ enum DeviceCaptureBridge {
 
     // MARK: - Physical USB iPhone / iPad (CoreMediaIO + AVFoundation)
 
-    private static func enableCMIOScreenCaptureIfNeeded() async {
+    static func enableCMIOScreenCaptureIfNeeded() async {
         let shouldWait: Bool = cmioEnabledLock.withLock {
             if didEnableCMIO { return false }
             var prop = CMIOObjectPropertyAddress(
@@ -106,7 +289,6 @@ enum DeviceCaptureBridge {
             didEnableCMIO = true
             return true
         }
-        // Give CoreMediaIO a brief moment on first activation to enumerate USB iOS screen devices
         if shouldWait {
             try? await Task.sleep(for: .milliseconds(350))
         }
@@ -136,7 +318,6 @@ enum DeviceCaptureBridge {
     private static func capturePhysicalUSBIOS(uniqueID: String) async throws -> CGImage {
         await enableCMIOScreenCaptureIfNeeded()
 
-        // Ensure macOS capture permission
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         if status == .notDetermined {
             let granted = await AVCaptureDevice.requestAccess(for: .video)

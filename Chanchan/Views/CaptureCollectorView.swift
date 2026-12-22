@@ -18,6 +18,11 @@ struct CaptureCollectorView: View {
     @FocusState private var focusedField: EditorField?
     @State private var isDropTargeted = false
 
+    // Capture flash + pulse animation states
+    @State private var shutterFlashOpacity: Double = 0.0
+    @State private var monitorSnapScale: CGFloat = 1.0
+    @State private var showCapturedToast: Bool = false
+
     private var selectedTemplate: StoreTemplate {
         templateLibrary.allTemplates.first(where: { $0.id == collector.selectedTemplateID })
             ?? templateLibrary.allTemplates.first
@@ -26,15 +31,28 @@ struct CaptureCollectorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            step1CaptureBar
+            topDeviceBar
             Divider()
-            step2CollectionWorkspace
+            mainLeftToRightWorkspace
             Divider()
             step3TemplateFooter
         }
         .background(Color(nsColor: NSColor(srgbRed: 0.085, green: 0.09, blue: 0.105, alpha: 1.0)))
         .task {
             await collector.refreshConnectedDevices()
+            await syncLivePreviewStream()
+        }
+        .onDisappear {
+            collector.livePreview.stop()
+        }
+        .onChange(of: collector.selectedDeviceID) { _, _ in
+            Task { await syncLivePreviewStream() }
+        }
+        .onChange(of: collector.isLivePreviewEnabled) { _, _ in
+            Task { await syncLivePreviewStream() }
+        }
+        .onChange(of: collector.lastCaptureTriggerCount) { _, _ in
+            triggerShutterAnimation()
         }
         .onChange(of: collector.selectedItemID) { _, newID in
             guard newID != nil, let idx = collector.selectedIndex else { return }
@@ -45,17 +63,15 @@ struct CaptureCollectorView: View {
         }
     }
 
-    // MARK: - Paso 1: Barra de Captura Directa (iOS Simulator + Android ADB + Archivos)
+    // MARK: - Top Device Bar
 
-    private var step1CaptureBar: some View {
+    private var topDeviceBar: some View {
         HStack(spacing: 12) {
-            stepBadge("1", title: "Capturar")
-
             if collector.connectedDevices.isEmpty {
                 HStack(spacing: 6) {
                     Image(systemName: "iphone.slash")
                         .foregroundStyle(.secondary)
-                    Text("Sin simuladores iOS ni dispositivos Android ADB detectados")
+                    Text("Conecta un iPhone USB, Android ADB o abre un Simulador iOS")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -73,48 +89,44 @@ struct CaptureCollectorView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(maxWidth: 320)
+                .frame(maxWidth: 340)
             }
 
             Button {
-                Task { await collector.refreshConnectedDevices() }
+                Task {
+                    await collector.refreshConnectedDevices()
+                    await syncLivePreviewStream()
+                }
             } label: {
                 if collector.isScanningDevices {
                     ProgressView().controlSize(.small)
                 } else {
-                    Image(systemName: "arrow.clockwise")
+                    Label("Detectar", systemImage: "arrow.clockwise")
+                        .font(.caption.weight(.medium))
                 }
             }
             .controlSize(.small)
-            .help("Buscar simuladores iOS (simctl) y dispositivos Android (adb)")
+            .help("Buscar iPhones USB, Simuladores iOS y dispositivos Android ADB")
+
+            Divider().frame(height: 18)
+
+            Toggle("Vista en vivo", isOn: $collector.isLivePreviewEnabled)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .font(.caption)
 
             Button {
-                Task { await collector.captureFromSelectedDevice() }
+                collector.isShutterSoundEnabled.toggle()
             } label: {
-                if collector.isCapturing {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Capturar pantalla", systemImage: "camera.shutter.button.fill")
-                }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(collector.selectedDevice == nil || collector.isCapturing)
-            .help("Tomar captura directa del dispositivo seleccionado (⌘⇧C)")
-
-            Divider()
-                .frame(height: 18)
-
-            Button {
-                openMultiFilePicker()
-            } label: {
-                Label("Importar imágenes…", systemImage: "photo.on.rectangle.angled")
-                    .font(.caption.weight(.medium))
+                Image(systemName: collector.isShutterSoundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .font(.caption)
             }
             .controlSize(.small)
+            .help(collector.isShutterSoundEnabled ? "Sonido de captura activado" : "Sonido de captura silenciado")
 
             Spacer()
 
-            if let err = collector.errorMessage {
+            if let err = collector.errorMessage ?? collector.livePreview.previewError {
                 Label(err, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
@@ -125,20 +137,28 @@ struct CaptureCollectorView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+
+            Button {
+                openMultiFilePicker()
+            } label: {
+                Label("Importar imágenes…", systemImage: "photo.on.rectangle.angled")
+                    .font(.caption.weight(.medium))
+            }
+            .controlSize(.small)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.75))
     }
 
-    // MARK: - Paso 2: Cola Ordenada + Redacción Rápida con Tabs
+    // MARK: - Main Left-to-Right Flow: [1. Monitor en Vivo + Disparador] -> [2. Cola Ordenada + Redacción]
 
-    private var step2CollectionWorkspace: some View {
+    private var mainLeftToRightWorkspace: some View {
         ZStack {
             HStack(spacing: 0) {
-                orderedQueueSidebar
+                step1LiveMonitorPane
                 Divider()
-                itemAnnotationWorkspace
+                step2CollectedAndEditorPane
             }
 
             if isDropTargeted {
@@ -151,7 +171,7 @@ struct CaptureCollectorView: View {
                             Image(systemName: "photo.stack.fill")
                                 .font(.system(size: 36))
                                 .foregroundStyle(Color.accentColor)
-                            Text("Suelta una o varias capturas (PNG/JPG/HEIC) para añadirlas a la cola")
+                            Text("Suelta una o varias capturas (PNG/JPG/HEIC) para añadirlas")
                                 .font(.headline)
                         }
                         .padding(18)
@@ -165,372 +185,517 @@ struct CaptureCollectorView: View {
         }
     }
 
-    private var orderedQueueSidebar: some View {
-        VStack(spacing: 0) {
+    // MARK: - Paso 1 (Izquierda): Vista en Vivo + Botón Disparador con Flash y Sonido
+
+    private var step1LiveMonitorPane: some View {
+        VStack(spacing: 14) {
             HStack {
-                stepBadge("2", title: "Orden (\(collector.items.count))")
+                stepBadge("1", title: "Vista en vivo")
                 Spacer()
-                if !collector.items.isEmpty {
-                    Button("Limpiar") {
-                        collector.clearAll()
+                if collector.livePreview.isStreaming && collector.selectedDevice != nil {
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(Color.green)
+                            .frame(width: 7, height: 7)
+                        Text("EN VIVO")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.green)
                     }
-                    .font(.caption)
-                    .buttonStyle(.link)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.green.opacity(0.14), in: Capsule())
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+
+            // Live device screen frame
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color(nsColor: NSColor(srgbRed: 0.05, green: 0.055, blue: 0.068, alpha: 1)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 2)
+                    )
+
+                Group {
+                    if let liveFrame = collector.livePreview.latestFrame,
+                       collector.selectedDevice != nil,
+                       collector.isLivePreviewEnabled {
+                        Image(decorative: liveFrame, scale: 1.0)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .padding(7)
+                    } else if collector.selectedDevice != nil && collector.isLivePreviewEnabled {
+                        VStack(spacing: 10) {
+                            ProgressView()
+                            Text("Conectando pantalla…")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text("Mantén el teléfono desbloqueado")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(20)
+                    } else if let dev = collector.selectedDevice {
+                        VStack(spacing: 10) {
+                            Image(systemName: dev.platform.symbolName)
+                                .font(.system(size: 36))
+                                .foregroundStyle(.secondary)
+                            Text("Vista en vivo en pausa")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            Text("Aún puedes capturar directamente")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(20)
+                    } else {
+                        VStack(spacing: 10) {
+                            Image(systemName: "iphone.gen3.radiowaves.left.and.right")
+                                .font(.system(size: 36))
+                                .foregroundStyle(.secondary)
+                            Text("Sin dispositivo conectado")
+                                .font(.subheadline.weight(.semibold))
+                            Text("Conecta tu iPhone por USB, Android por ADB o abre un Simulador, o arrastra tus capturas aquí.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 16)
+                        }
+                    }
+                }
+
+                // Studio Camera Flash Overlay on Capture
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.white)
+                    .opacity(shutterFlashOpacity)
+                    .allowsHitTesting(false)
+
+                // Animated capture confirmation pill
+                if showCapturedToast {
+                    Label("¡Captura #\(collector.items.count) guardada!", systemImage: "checkmark.circle.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color.green.opacity(0.92), in: Capsule())
+                        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+                        .transition(.scale(scale: 0.75).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            }
+            .aspectRatio(9.0 / 19.5, contentMode: .fit)
+            .frame(maxHeight: .infinity)
+            .scaleEffect(monitorSnapScale)
+            .shadow(color: .black.opacity(0.45), radius: 22, y: 10)
+            .padding(.horizontal, 24)
+
+            // Big intuitive Shutter Button right below the live monitor
+            VStack(spacing: 6) {
+                Button {
+                    Task { await collector.captureFromSelectedDevice() }
+                } label: {
+                    HStack(spacing: 10) {
+                        if collector.isCapturing {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            ZStack {
+                                Circle()
+                                    .strokeBorder(Color.white.opacity(0.9), lineWidth: 2)
+                                    .frame(width: 22, height: 22)
+                                Circle()
+                                    .fill(Color.white)
+                                    .frame(width: 14, height: 14)
+                            }
+                        }
+                        Text("Capturar pantalla")
+                            .font(.headline)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(collector.selectedDevice == nil || collector.isCapturing)
+
+                Text(collector.selectedDevice.map { "\($0.name) · Atajo ⌘⇧C" } ?? "Atajo ⌘⇧C · O arrastra PNG/JPG")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
+        }
+        .frame(width: 340)
+        .background(Color(nsColor: .windowBackgroundColor).opacity(0.45))
+    }
+
+    // MARK: - Paso 2 (Derecha): Secuencia Ordenada (Arriba) + Redacción con Tabs (Abajo)
+
+    private var step2CollectedAndEditorPane: some View {
+        VStack(spacing: 0) {
+            // Top header + horizontal ordered strip of captured screens
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    stepBadge("2", title: "Orden de capturas (\(collector.items.count))")
+                    Text("— Selecciona una captura para redactar su título y descripción")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if !collector.items.isEmpty {
+                        Button("Limpiar todo") {
+                            withAnimation { collector.clearAll() }
+                        }
+                        .font(.caption)
+                        .buttonStyle(.link)
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+
+                if collector.items.isEmpty {
+                    HStack(spacing: 14) {
+                        Image(systemName: "arrow.left.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Aún no hay capturas en tu secuencia")
+                                .font(.subheadline.weight(.semibold))
+                            Text("Mira tu pantalla en el monitor de la izquierda y pulsa «Capturar pantalla» (⌘⇧C), o arrastra imágenes PNG/JPG aquí.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                    .padding(16)
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 12)
+                } else {
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal, showsIndicators: true) {
+                            HStack(spacing: 12) {
+                                ForEach(Array(collector.items.enumerated()), id: \.element.id) { index, item in
+                                    capturedSequenceCard(index: index, item: item)
+                                        .id(item.id)
+                                        .transition(.asymmetric(
+                                            insertion: .scale(scale: 0.72).combined(with: .opacity),
+                                            removal: .scale(scale: 0.8).combined(with: .opacity)
+                                        ))
+                                }
+                            }
+                            .animation(.spring(response: 0.34, dampingFraction: 0.76), value: collector.items.map(\.id))
+                            .padding(.horizontal, 18)
+                            .padding(.bottom, 12)
+                        }
+                        .onChange(of: collector.items.count) { _, _ in
+                            if let lastID = collector.items.last?.id {
+                                withAnimation(.easeOut(duration: 0.25)) {
+                                    proxy.scrollTo(lastID, anchor: .trailing)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .background(Color(nsColor: .windowBackgroundColor).opacity(0.32))
 
             Divider()
 
-            if collector.items.isEmpty {
-                VStack(spacing: 10) {
-                    Spacer()
-                    Image(systemName: "camera.viewfinder")
-                        .font(.system(size: 32))
-                        .foregroundStyle(.secondary)
-                    Text("Cola vacía")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Captura desde iOS Simulator / Android ADB o arrastra capturas PNG aquí.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 18)
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity)
+            // Selected capture annotation editor
+            if let idx = collector.selectedIndex {
+                selectedItemAnnotationEditor(index: idx, item: collector.items[idx])
             } else {
-                List(selection: $collector.selectedItemID) {
-                    ForEach(Array(collector.items.enumerated()), id: \.element.id) { index, item in
-                        queueRow(index: index, item: item)
-                            .tag(item.id)
-                            .listRowInsets(EdgeInsets(top: 5, leading: 8, bottom: 5, trailing: 8))
-                    }
-                    .onMove { source, destination in
-                        collector.moveItems(from: source, to: destination)
-                    }
+                Spacer()
+                VStack(spacing: 10) {
+                    Image(systemName: "text.badge.plus")
+                        .font(.system(size: 38, weight: .light))
+                        .foregroundStyle(.secondary)
+                    Text("Redacta el texto de cada captura aquí")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                    Text("En cuanto tomes tu primera captura a la izquierda, el cursor saltará automáticamente al campo de título para escribir con Tab.")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 420)
                 }
-                .listStyle(.sidebar)
+                Spacer()
             }
         }
-        .frame(width: 305)
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.55))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func queueRow(index: Int, item: CollectedCaptureItem) -> some View {
-        HStack(spacing: 10) {
-            Text("\(index + 1)")
-                .font(.caption.monospacedDigit().weight(.bold))
-                .foregroundStyle(.secondary)
-                .frame(width: 18)
+    private func capturedSequenceCard(index: Int, item: CollectedCaptureItem) -> some View {
+        let isSelected = collector.selectedItemID == item.id
 
-            Image(decorative: item.image, scale: 1.0)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .frame(width: 34, height: 60)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
-                )
+        return VStack(spacing: 6) {
+            ZStack(alignment: .topLeading) {
+                Image(decorative: item.image, scale: 1.0)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 78, height: 136)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(
+                                isSelected ? Color.accentColor : Color.white.opacity(0.18),
+                                lineWidth: isSelected ? 2.5 : 1
+                            )
+                    )
+                    .shadow(color: isSelected ? Color.accentColor.opacity(0.35) : .black.opacity(0.3), radius: 8, y: 3)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.summaryTitle)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                HStack(spacing: 5) {
-                    Image(systemName: item.platform.symbolName)
-                        .font(.caption2)
-                    Text(item.entryMode == .simpleNote ? "Nota" : "Título/Desc.")
-                        .font(.caption2)
-                }
-                .foregroundStyle(.secondary)
+                // Order badge
+                Text("\(index + 1)")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(isSelected ? Color.accentColor : Color.black.opacity(0.75), in: Capsule())
+                    .padding(5)
+            }
+            .onTapGesture {
+                collector.selectedItemID = item.id
             }
 
-            Spacer(minLength: 2)
+            Text(item.summaryTitle)
+                .font(.caption2.weight(isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? .primary : .secondary)
+                .lineLimit(1)
+                .frame(width: 82)
 
-            VStack(spacing: 2) {
+            // Reorder left / right & delete controls
+            HStack(spacing: 4) {
                 Button {
-                    collector.moveItem(id: item.id, offset: -1)
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                        collector.moveItem(id: item.id, offset: -1)
+                    }
                 } label: {
-                    Image(systemName: "chevron.up")
+                    Image(systemName: "chevron.left")
                         .font(.caption2)
                 }
                 .buttonStyle(.borderless)
                 .disabled(index == 0)
+                .help("Mover a la izquierda")
 
                 Button {
-                    collector.moveItem(id: item.id, offset: 1)
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                        collector.moveItem(id: item.id, offset: 1)
+                    }
                 } label: {
-                    Image(systemName: "chevron.down")
+                    Image(systemName: "chevron.right")
                         .font(.caption2)
                 }
                 .buttonStyle(.borderless)
                 .disabled(index >= collector.items.count - 1)
-            }
+                .help("Mover a la derecha")
 
-            Button {
-                collector.deleteItem(id: item.id)
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Spacer(minLength: 2)
+
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        collector.deleteItem(id: item.id)
+                    }
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .help("Eliminar captura")
             }
-            .buttonStyle(.borderless)
+            .frame(width: 78)
         }
-        .padding(.vertical, 3)
+        .padding(7)
+        .background(
+            isSelected ? Color.accentColor.opacity(0.10) : Color.white.opacity(0.03),
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
     }
 
-    private var itemAnnotationWorkspace: some View {
-        Group {
-            if let idx = collector.selectedIndex {
-                let item = collector.items[idx]
-                HStack(spacing: 28) {
-                    // Left: Captured screen preview
-                    VStack(spacing: 12) {
-                        Image(decorative: item.image, scale: 1.0)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.20), lineWidth: 1.5)
-                            )
-                            .shadow(color: .black.opacity(0.45), radius: 22, y: 10)
-                            .frame(maxHeight: 520)
+    private func selectedItemAnnotationEditor(index: Int, item: CollectedCaptureItem) -> some View {
+        ScrollView {
+            HStack(alignment: .top, spacing: 22) {
+                // Reference miniature of the capture being edited
+                VStack(spacing: 8) {
+                    Image(decorative: item.image, scale: 1.0)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: 165, maxHeight: 330)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                        )
+                        .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
 
-                        HStack(spacing: 10) {
-                            Image(systemName: item.platform.symbolName)
-                                .foregroundStyle(Color.accentColor)
-                            Text(item.sourceName)
+                    Text(item.sourceName)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: 165)
+                }
+
+                // Tab-navigable copy & note editor
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Slide #\(index + 1) — Redacción")
+                                .font(.headline)
+                            Text("Navega con Tab entre Título, Descripción y Antetítulo.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                        }
+                        Spacer()
+                        HStack(spacing: 6) {
+                            Button {
+                                collector.selectPreviousItem()
+                            } label: {
+                                Image(systemName: "chevron.left")
+                            }
+                            .disabled(index == 0)
+
+                            Button {
+                                collector.selectNextItem()
+                            } label: {
+                                Image(systemName: "chevron.right")
+                            }
+                            .disabled(index >= collector.items.count - 1)
                         }
                     }
-                    .frame(minWidth: 260, maxWidth: 340)
 
-                    // Right: Fast Tab-friendly annotation card
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Captura #\(idx + 1) de \(collector.items.count)")
-                                    .font(.title3.weight(.bold))
-                                Text("Usa Tab para pasar entre campos sin soltar el teclado.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            HStack(spacing: 6) {
-                                Button {
-                                    collector.selectPreviousItem()
-                                } label: {
-                                    Image(systemName: "chevron.left")
-                                }
-                                .disabled(idx == 0)
-                                .help("Captura anterior")
-
-                                Button {
-                                    collector.selectNextItem()
-                                } label: {
-                                    Image(systemName: "chevron.right")
-                                }
-                                .disabled(idx >= collector.items.count - 1)
-                                .help("Siguiente captura")
-                            }
+                    Picker("Modo", selection: Binding(
+                        get: { item.entryMode },
+                        set: { newMode in
+                            collector.defaultEntryMode = newMode
+                            collector.updateSelectedItem { $0.entryMode = newMode }
+                            focusedField = (newMode == .structuredCopy) ? .headline : .quickNote
                         }
-
-                        // Tabs: Título y descripción vs Nota rápida
-                        Picker("Modo de redacción", selection: Binding(
-                            get: { item.entryMode },
-                            set: { newMode in
-                                collector.defaultEntryMode = newMode
-                                collector.updateSelectedItem { $0.entryMode = newMode }
-                                focusedField = (newMode == .structuredCopy) ? .headline : .quickNote
-                            }
-                        )) {
-                            ForEach(CollectorEntryMode.allCases) { mode in
-                                Label(mode.title, systemImage: mode.symbolName).tag(mode)
-                            }
+                    )) {
+                        ForEach(CollectorEntryMode.allCases) { mode in
+                            Label(mode.title, systemImage: mode.symbolName).tag(mode)
                         }
-                        .pickerStyle(.segmented)
+                    }
+                    .pickerStyle(.segmented)
 
-                        if item.entryMode == .structuredCopy {
-                            VStack(alignment: .leading, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack {
-                                        Text("Título del slide")
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(.secondary)
-                                        Spacer()
-                                        Text("*palabra* = color acento · Tab → Descripción")
-                                            .font(.caption2)
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                    TextField(
-                                        "Ej. Controla tus gastos en *segundos*",
-                                        text: Binding(
-                                            get: { item.headline },
-                                            set: { val in collector.updateSelectedItem { $0.headline = val } }
-                                        ),
-                                        axis: .vertical
-                                    )
-                                    .lineLimit(2...4)
-                                    .textFieldStyle(.roundedBorder)
-                                    .font(.body)
-                                    .focused($focusedField, equals: .headline)
-                                }
-
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text("Descripción / Subtítulo")
+                    if item.entryMode == .structuredCopy {
+                        VStack(alignment: .leading, spacing: 11) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("Título")
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(.secondary)
-                                    TextField(
-                                        "Ej. Gráficas claras y alertas automáticas para tu día a día.",
-                                        text: Binding(
-                                            get: { item.subtitle },
-                                            set: { val in collector.updateSelectedItem { $0.subtitle = val } }
-                                        ),
-                                        axis: .vertical
-                                    )
-                                    .lineLimit(2...4)
-                                    .textFieldStyle(.roundedBorder)
-                                    .focused($focusedField, equals: .subtitle)
+                                    Spacer()
+                                    Text("*palabra* = color acento")
+                                        .font(.caption2)
+                                        .foregroundStyle(.tertiary)
                                 }
-
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text("Antetítulo (opcional)")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.secondary)
-                                    TextField(
-                                        "Dejar vacío para estilo editorial limpio",
-                                        text: Binding(
-                                            get: { item.eyebrow },
-                                            set: { val in collector.updateSelectedItem { $0.eyebrow = val } }
-                                        )
-                                    )
-                                    .textFieldStyle(.roundedBorder)
-                                    .focused($focusedField, equals: .eyebrow)
-                                }
-                            }
-                        } else {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("Nota rápida")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
                                 TextField(
-                                    "Escribe qué muestra esta pantalla…\n(La 1ª línea se usará como título y las siguientes como descripción al aplicar la plantilla)",
+                                    "Ej. Controla tus gastos en *segundos*",
                                     text: Binding(
-                                        get: { item.note },
-                                        set: { val in collector.updateSelectedItem { $0.note = val } }
+                                        get: { item.headline },
+                                        set: { val in collector.updateSelectedItem { $0.headline = val } }
                                     ),
                                     axis: .vertical
                                 )
-                                .lineLimit(6...12)
+                                .lineLimit(2...4)
                                 .textFieldStyle(.roundedBorder)
-                                .focused($focusedField, equals: .quickNote)
+                                .focused($focusedField, equals: .headline)
+                            }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Descripción / Subtítulo")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                TextField(
+                                    "Ej. Gráficas claras y alertas automáticas para tu día a día.",
+                                    text: Binding(
+                                        get: { item.subtitle },
+                                        set: { val in collector.updateSelectedItem { $0.subtitle = val } }
+                                    ),
+                                    axis: .vertical
+                                )
+                                .lineLimit(2...4)
+                                .textFieldStyle(.roundedBorder)
+                                .focused($focusedField, equals: .subtitle)
+                            }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Antetítulo (opcional)")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                TextField(
+                                    "Dejar vacío para estilo editorial limpio",
+                                    text: Binding(
+                                        get: { item.eyebrow },
+                                        set: { val in collector.updateSelectedItem { $0.eyebrow = val } }
+                                    )
+                                )
+                                .textFieldStyle(.roundedBorder)
+                                .focused($focusedField, equals: .eyebrow)
                             }
                         }
-
-                        Divider()
-
-                        // Device frame target for this capture
-                        HStack {
-                            Text("Marco sugerido:")
+                    } else {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Nota rápida")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
-                            Picker("Dispositivo", selection: Binding(
-                                get: { item.suggestedDevice },
-                                set: { dev in collector.updateSelectedItem { $0.suggestedDevice = dev } }
-                            )) {
-                                ForEach(DeviceSpec.catalog) { spec in
-                                    Text("\(spec.name) (\(spec.platform.rawValue))").tag(spec)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 210)
+                            TextField(
+                                "1ª línea = título del slide\nLíneas siguientes = descripción al aplicar la plantilla",
+                                text: Binding(
+                                    get: { item.note },
+                                    set: { val in collector.updateSelectedItem { $0.note = val } }
+                                ),
+                                axis: .vertical
+                            )
+                            .lineLimit(5...10)
+                            .textFieldStyle(.roundedBorder)
+                            .focused($focusedField, equals: .quickNote)
+                        }
+                    }
 
-                            Spacer()
-
-                            if idx + 1 < collector.items.count {
-                                Button {
-                                    collector.selectNextItem()
-                                } label: {
-                                    Label("Siguiente captura", systemImage: "arrow.right")
-                                }
-                            } else if collector.selectedDevice != nil {
-                                Button {
-                                    Task { await collector.captureFromSelectedDevice() }
-                                } label: {
-                                    Label("Capturar siguiente", systemImage: "camera.shutter.button")
-                                }
+                    HStack {
+                        Text("Marco del slide:")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Picker("Dispositivo", selection: Binding(
+                            get: { item.suggestedDevice },
+                            set: { dev in collector.updateSelectedItem { $0.suggestedDevice = dev } }
+                        )) {
+                            ForEach(DeviceSpec.catalog) { spec in
+                                Text("\(spec.name) (\(spec.platform.rawValue))").tag(spec)
                             }
                         }
+                        .labelsHidden()
+                        .frame(width: 210)
 
-                        Spacer(minLength: 0)
+                        Spacer()
+
+                        if index + 1 < collector.items.count {
+                            Button {
+                                collector.selectNextItem()
+                            } label: {
+                                Label("Siguiente slide", systemImage: "arrow.right")
+                            }
+                        }
                     }
-                    .padding(22)
-                    .frame(maxWidth: 520, maxHeight: 500)
-                    .background(Color(nsColor: .windowBackgroundColor).opacity(0.65), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
-                    )
                 }
-                .padding(28)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                emptyOnboardingWorkspace
+                .padding(18)
+                .frame(maxWidth: .infinity)
+                .background(Color(nsColor: .windowBackgroundColor).opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                )
             }
+            .padding(20)
         }
     }
 
-    private var emptyOnboardingWorkspace: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "camera.metering.matrix")
-                .font(.system(size: 46, weight: .light))
-                .foregroundStyle(Color.accentColor)
-
-            VStack(spacing: 6) {
-                Text("Modo Recolección de Capturas")
-                    .font(.title2.weight(.bold))
-                Text("1) Captura pantallas directo de iOS Simulator o Android ADB   ·   2) Anota título/descripción y ordena   ·   3) Aplica tu plantilla al final.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 540)
-            }
-
-            HStack(spacing: 12) {
-                Button {
-                    Task { await collector.captureFromSelectedDevice() }
-                } label: {
-                    Label(
-                        collector.selectedDevice.map { "Capturar de \($0.name)" } ?? "Capturar dispositivo",
-                        systemImage: "camera.shutter.button.fill"
-                    )
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(collector.selectedDevice == nil)
-
-                Button {
-                    openMultiFilePicker()
-                } label: {
-                    Label("Importar capturas PNG/JPG…", systemImage: "photo.on.rectangle.angled")
-                }
-            }
-
-            if collector.connectedDevices.isEmpty {
-                Text("Tip: abre un Simulador en Xcode o conecta tu Android con Depuración USB y pulsa el botón de recargar arriba.")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    // MARK: - Paso 3: Aplicar Plantilla al Final
+    // MARK: - Paso 3 (Abajo): Plantilla al Final
 
     private var step3TemplateFooter: some View {
         HStack(spacing: 14) {
@@ -571,7 +736,38 @@ struct CaptureCollectorView: View {
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.85))
     }
 
-    // MARK: - Helpers
+    // MARK: - Live Stream & Shutter Feedback Helpers
+
+    private func syncLivePreviewStream() async {
+        guard collector.isLivePreviewEnabled, let device = collector.selectedDevice else {
+            collector.livePreview.stop()
+            return
+        }
+        await collector.livePreview.start(device: device)
+    }
+
+    private func triggerShutterAnimation() {
+        // Instant bright camera flash + slight scale recoil + confirmation pill
+        shutterFlashOpacity = 0.88
+        withAnimation(.easeOut(duration: 0.08)) {
+            monitorSnapScale = 0.94
+        }
+        withAnimation(.easeOut(duration: 0.34)) {
+            shutterFlashOpacity = 0.0
+        }
+        withAnimation(.spring(response: 0.30, dampingFraction: 0.62).delay(0.08)) {
+            monitorSnapScale = 1.0
+        }
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.78)) {
+            showCapturedToast = true
+        }
+        Task {
+            try? await Task.sleep(for: .milliseconds(1100))
+            withAnimation(.easeOut(duration: 0.25)) {
+                showCapturedToast = false
+            }
+        }
+    }
 
     private func stepBadge(_ number: String, title: String) -> some View {
         HStack(spacing: 6) {
@@ -601,6 +797,9 @@ struct CaptureCollectorView: View {
                 }
             }
             if added > 0 {
+                if collector.isShutterSoundEnabled {
+                    ShutterSoundPlayer.play()
+                }
                 collector.statusMessage = "\(added) captura(s) añadida(s) a la cola"
             }
         }
@@ -617,6 +816,9 @@ struct CaptureCollectorView: View {
                 Task { @MainActor in
                     if let cgImage = try? ScreenTextureProvider.loadCGImage(from: url) {
                         collector.appendCapturedImage(cgImage, sourceName: url.lastPathComponent)
+                        if collector.isShutterSoundEnabled {
+                            ShutterSoundPlayer.play()
+                        }
                     }
                 }
             }

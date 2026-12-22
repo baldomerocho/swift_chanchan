@@ -110,6 +110,10 @@ final class CaptureCollectorState {
     var selectedDeviceID: String?
     var isScanningDevices: Bool = false
     var isCapturing: Bool = false
+    var isLivePreviewEnabled: Bool = true
+    var isShutterSoundEnabled: Bool = true
+    var lastCaptureTriggerCount: Int = 0
+    let livePreview = LiveDevicePreviewController()
 
     var items: [CollectedCaptureItem] = []
     var selectedItemID: UUID?
@@ -151,7 +155,7 @@ final class CaptureCollectorState {
 
     func captureFromSelectedDevice() async {
         guard let device = selectedDevice else {
-            errorMessage = "Conecta un dispositivo Android (ADB) o inicia un Simulador de iOS primero."
+            errorMessage = "Conecta un iPhone USB, un dispositivo Android (ADB) o inicia un Simulador de iOS primero."
             return
         }
         isCapturing = true
@@ -159,7 +163,21 @@ final class CaptureCollectorState {
         defer { isCapturing = false }
 
         do {
-            let cgImage = try await DeviceCaptureBridge.captureScreenshot(from: device)
+            // If we already have a live USB/screen preview frame for this device, snap it instantaneously (0ms!)
+            let cgImage: CGImage
+            if livePreview.isStreaming,
+               livePreview.activeDeviceID == device.id,
+               let liveFrame = livePreview.latestFrame {
+                cgImage = liveFrame
+            } else {
+                cgImage = try await DeviceCaptureBridge.captureScreenshot(from: device)
+            }
+
+            if isShutterSoundEnabled {
+                ShutterSoundPlayer.play()
+            }
+            lastCaptureTriggerCount += 1
+
             let formatter = DateFormatter()
             formatter.dateFormat = "HH:mm:ss"
             let label = "\(device.name) · \(formatter.string(from: Date()))"
