@@ -8,6 +8,7 @@ struct ContentView: View {
     @Bindable var sceneState: MockupSceneState
     @Bindable var storeProject: StoreProjectState
     @Bindable var templateLibrary: TemplateLibrary
+    @Bindable var captureCollector: CaptureCollectorState
     let onSaveProject: () -> Void
     let onSaveProjectAs: () -> Void
     let onOpenProject: () -> Void
@@ -29,6 +30,17 @@ struct ContentView: View {
                         onImportUSDZ: openUSDZFilePicker
                     )
                 }
+
+            case .collector:
+                CaptureCollectorView(
+                    collector: captureCollector,
+                    storeProject: storeProject,
+                    templateLibrary: templateLibrary,
+                    onSlidesGenerated: {
+                        workspaceMode = .storeScreenshots
+                    }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             case .storeScreenshots:
                 StoreComposerView(
@@ -80,11 +92,40 @@ struct ContentView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 340)
+                .frame(width: 440)
             }
 
             ToolbarItemGroup(placement: .primaryAction) {
-                if workspaceMode != .templates {
+                if workspaceMode == .mockup3D || workspaceMode == .storeScreenshots {
+                    // Quick 1-click capture directly from booted iOS Simulator / Android ADB into 3D or active slide
+                    Menu {
+                        if captureCollector.connectedDevices.isEmpty {
+                            Text("No hay simuladores iOS ni dispositivos ADB activos")
+                        } else {
+                            ForEach(captureCollector.connectedDevices) { dev in
+                                Button {
+                                    Task { await captureDirectIntoCurrentMode(from: dev) }
+                                } label: {
+                                    Label("\(dev.name) (\(dev.platform.rawValue))", systemImage: dev.platform.symbolName)
+                                }
+                            }
+                        }
+                        Divider()
+                        Button {
+                            Task { await captureCollector.refreshConnectedDevices() }
+                        } label: {
+                            Label("Buscar dispositivos", systemImage: "arrow.clockwise")
+                        }
+                        Button {
+                            workspaceMode = .collector
+                        } label: {
+                            Label("Abrir Modo Recolección…", systemImage: "camera.viewfinder")
+                        }
+                    } label: {
+                        Label("Capturar", systemImage: "camera.viewfinder")
+                    }
+                    .help("Capturar pantalla directo desde iOS Simulator o Android ADB")
+
                     Button {
                         openScreenFilePicker()
                     } label: {
@@ -101,7 +142,7 @@ struct ContentView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .help("Exportar mockup en PNG transparente o con fondo (⌘E)")
-                } else {
+                } else if workspaceMode == .storeScreenshots || workspaceMode == .templates {
                     Button {
                         storeProject.showBatchExportSheet = true
                     } label: {
@@ -111,7 +152,7 @@ struct ContentView: View {
                     .help("Exportar todos los slides para App Store y Google Play (⌘E)")
                 }
 
-                if workspaceMode != .templates {
+                if workspaceMode == .mockup3D || workspaceMode == .storeScreenshots {
                     Button {
                         withAnimation(.easeInOut(duration: 0.18)) {
                             showInspector.toggle()
@@ -122,6 +163,9 @@ struct ContentView: View {
                     .help("Mostrar u ocultar panel inspector")
                 }
             }
+        }
+        .task {
+            await captureCollector.refreshConnectedDevices()
         }
         .sheet(isPresented: $sceneState.showExportSheet) {
             ExportSheetView(state: sceneState)
@@ -143,20 +187,54 @@ struct ContentView: View {
         }
     }
 
+    private func captureDirectIntoCurrentMode(from device: ConnectedMobileDevice) async {
+        do {
+            let image = try await DeviceCaptureBridge.captureScreenshot(from: device)
+            let name = "\(device.name) (En vivo)"
+            switch workspaceMode {
+            case .mockup3D:
+                sceneState.setScreenImage(image, name: name)
+            case .storeScreenshots:
+                storeProject.setScreenImage(image, name: name)
+            case .collector:
+                captureCollector.appendCapturedImage(
+                    image,
+                    sourceName: name,
+                    platform: device.platform,
+                    suggestedDevice: device.suggestedSpec
+                )
+            case .templates:
+                break
+            }
+        } catch {
+            sceneState.statusMessage = error.localizedDescription
+            storeProject.statusMessage = error.localizedDescription
+        }
+    }
+
     private func openScreenFilePicker() {
         let panel = NSOpenPanel()
         panel.title = "Seleccionar captura de pantalla"
         panel.allowedContentTypes = [.png, .jpeg, .heic, .webP, .tiff]
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = (workspaceMode == .collector)
         panel.canChooseDirectories = false
 
-        if panel.runModal() == .OK, let url = panel.url {
+        if panel.runModal() == .OK {
+            if workspaceMode == .collector {
+                for url in panel.urls {
+                    if let img = try? ScreenTextureProvider.loadCGImage(from: url) {
+                        captureCollector.appendCapturedImage(img, sourceName: url.lastPathComponent)
+                    }
+                }
+                return
+            }
+            guard let url = panel.url else { return }
             do {
                 let image = try ScreenTextureProvider.loadCGImage(from: url)
                 switch workspaceMode {
                 case .mockup3D:
                     sceneState.setScreenImage(image, name: url.lastPathComponent)
-                case .storeScreenshots, .templates:
+                case .storeScreenshots, .templates, .collector:
                     storeProject.setScreenImage(image, name: url.lastPathComponent)
                 }
             } catch {

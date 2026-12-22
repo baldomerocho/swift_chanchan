@@ -5,6 +5,7 @@ import SwiftUI
 
 enum AppWorkspaceMode: String, CaseIterable, Identifiable, Codable, Sendable {
     case mockup3D
+    case collector
     case storeScreenshots
     case templates
 
@@ -13,6 +14,7 @@ enum AppWorkspaceMode: String, CaseIterable, Identifiable, Codable, Sendable {
     var title: String {
         switch self {
         case .mockup3D: return "Mockup 3D"
+        case .collector: return "Recolección"
         case .storeScreenshots: return "Tiendas"
         case .templates: return "Plantillas"
         }
@@ -21,6 +23,7 @@ enum AppWorkspaceMode: String, CaseIterable, Identifiable, Codable, Sendable {
     var symbolName: String {
         switch self {
         case .mockup3D: return "cube.transparent"
+        case .collector: return "camera.viewfinder"
         case .storeScreenshots: return "rectangle.stack"
         case .templates: return "square.grid.2x2"
         }

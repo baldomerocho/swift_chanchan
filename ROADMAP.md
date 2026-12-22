@@ -9,7 +9,7 @@
   - Guardar y abrir proyectos completos en formato paquete `.chan` (`⌘S` / `⌘⇧S` / `⌘O` + doble clic en Finder).
   - Multi-idioma por proyecto (`es`, `en`, `pt`, `fr`, `de`, etc.) con textos y capturas opcionales por idioma y exportación en lote organizada por idioma + tienda.
   - Nueva pestaña **Plantillas** (`⌘3`) empezando con 1 plantilla editorial curada + guardado de plantillas propias.
-- [ ] **3B — Modo Recolección de Capturas (iOS Simulator + Android ADB)**
+- [x] **3B — Modo Recolección de Capturas (iOS Simulator + Android ADB)** *(completado)*
   - Captura directa desde simuladores iOS (`xcrun simctl`) y dispositivos/emuladores Android (`adb`).
   - Flujo rápido por etapas: 1) capturar pantalla → 2) dejar nota simple o redactar título y descripción navegando con `Tab` y ordenar la secuencia → 3) elegir plantilla al final para generar los slides.
 - [ ] **3C — Animación 3D y Exportación a Video (estilo Rotato)**

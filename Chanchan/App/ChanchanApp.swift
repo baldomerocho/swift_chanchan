@@ -9,6 +9,7 @@ struct ChanchanApp: App {
     @State private var sceneState = MockupSceneState()
     @State private var storeProject = StoreProjectState()
     @State private var templateLibrary = TemplateLibrary()
+    @State private var captureCollector = CaptureCollectorState()
 
     var body: some Scene {
         WindowGroup("Chanchan — Mockup & Store Studio") {
@@ -18,18 +19,19 @@ struct ChanchanApp: App {
                 sceneState: sceneState,
                 storeProject: storeProject,
                 templateLibrary: templateLibrary,
+                captureCollector: captureCollector,
                 onSaveProject: saveProject,
                 onSaveProjectAs: saveProjectAs,
                 onOpenProject: openProjectPanel
             )
-            .frame(minWidth: 1140, minHeight: 740)
+            .frame(minWidth: 1180, minHeight: 740)
             .onOpenURL { url in
                 if url.pathExtension.lowercased() == "chan" {
                     openProject(at: url)
                 }
             }
         }
-        .defaultSize(width: 1400, height: 890)
+        .defaultSize(width: 1420, height: 890)
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {
@@ -50,6 +52,27 @@ struct ChanchanApp: App {
 
                 Divider()
 
+                Button("Capturar pantalla de Simulator / ADB") {
+                    Task {
+                        if workspaceMode == .collector {
+                            await captureCollector.captureFromSelectedDevice()
+                        } else if let dev = captureCollector.selectedDevice {
+                            if let img = try? await DeviceCaptureBridge.captureScreenshot(from: dev) {
+                                let name = "\(dev.name) (En vivo)"
+                                if workspaceMode == .mockup3D {
+                                    sceneState.setScreenImage(img, name: name)
+                                } else {
+                                    storeProject.setScreenImage(img, name: name)
+                                }
+                            }
+                        } else {
+                            workspaceMode = .collector
+                            await captureCollector.refreshConnectedDevices()
+                        }
+                    }
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+
                 Button("Importar captura de pantalla…") {
                     sceneState.requestOpenScreenPicker = true
                 }
@@ -66,7 +89,7 @@ struct ChanchanApp: App {
                     switch workspaceMode {
                     case .mockup3D:
                         sceneState.showExportSheet = true
-                    case .storeScreenshots, .templates:
+                    case .storeScreenshots, .templates, .collector:
                         storeProject.showBatchExportSheet = true
                     }
                 }
@@ -96,15 +119,20 @@ struct ChanchanApp: App {
                 }
                 .keyboardShortcut("1", modifiers: [.command])
 
+                Button("Recolección de Capturas") {
+                    workspaceMode = .collector
+                }
+                .keyboardShortcut("2", modifiers: [.command])
+
                 Button("Capturas de Tienda") {
                     workspaceMode = .storeScreenshots
                 }
-                .keyboardShortcut("2", modifiers: [.command])
+                .keyboardShortcut("3", modifiers: [.command])
 
                 Button("Plantillas") {
                     workspaceMode = .templates
                 }
-                .keyboardShortcut("3", modifiers: [.command])
+                .keyboardShortcut("4", modifiers: [.command])
 
                 Divider()
 
@@ -221,6 +249,8 @@ struct ChanchanApp: App {
         switch workspaceMode {
         case .mockup3D:
             sceneState.setScreenImage(image, name: name)
+        case .collector:
+            captureCollector.appendCapturedImage(image, sourceName: name)
         case .storeScreenshots, .templates:
             storeProject.setScreenImage(image, name: name)
         }
