@@ -7,6 +7,7 @@ struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var exportBackground: ViewportBackgroundStyle
+    @State private var exportFormat: ExportImageFormat = .png
     @State private var previewImage: CGImage?
     @State private var isRenderingPreview = false
     @State private var isExporting = false
@@ -93,9 +94,21 @@ struct ExportSheetView: View {
                         .labelsHidden()
                     }
 
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Formato de salida")
+                            .font(.subheadline.weight(.semibold))
+
+                        Picker("Formato", selection: $exportFormat) {
+                            ForEach(ExportImageFormat.allCases) { fmt in
+                                Text(fmt.title).tag(fmt)
+                            }
+                        }
+                        .labelsHidden()
+                    }
+
                     VStack(alignment: .leading, spacing: 4) {
                         Label("Salida: \(resolutionPreset.width) × \(resolutionPreset.height) px", systemImage: "aspectratio")
-                        Label("Formato: PNG RGBA 8-bit sRGB", systemImage: "doc.richtext")
+                        Label("Formato: \(exportFormat.rawValue.uppercased()) sRGB", systemImage: "doc.richtext")
                         Label("Dispositivo: \(state.isUsingCustomUSDZ ? "Modelo USDZ" : state.selectedDevice.name)", systemImage: "iphone")
                     }
                     .font(.caption)
@@ -195,16 +208,16 @@ struct ExportSheetView: View {
                 height: resolutionPreset.height,
                 background: exportBackground
             )
-            let pngData = try renderer.encodePNG(rendered)
+            let encodedData = try ImageOutputEncoder.encode(rendered, format: exportFormat)
 
             let panel = NSSavePanel()
-            panel.allowedContentTypes = [.png]
+            panel.allowedContentTypes = [exportFormat.utType]
             let safeDevice = state.selectedDevice.id
-            panel.nameFieldStringValue = "chanchan-\(safeDevice)-\(resolutionPreset.width)x\(resolutionPreset.height).png"
-            panel.title = "Guardar mockup PNG"
+            panel.nameFieldStringValue = "chanchan-\(safeDevice)-\(resolutionPreset.width)x\(resolutionPreset.height).\(exportFormat.fileExtension)"
+            panel.title = "Guardar mockup (\(exportFormat.rawValue.uppercased()))"
 
             if panel.runModal() == .OK, let url = panel.url {
-                try pngData.write(to: url, options: .atomic)
+                try encodedData.write(to: url, options: .atomic)
                 state.statusMessage = "Exportado: \(url.lastPathComponent)"
                 dismiss()
             }

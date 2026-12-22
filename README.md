@@ -22,11 +22,45 @@ Aplicación nativa de macOS construida con **Swift 6 + SwiftUI + RealityKit + Me
 - **Sección de Plantillas (`⌘3` / `⌘4`)** con plantilla editorial oficial y guardado de plantillas personalizadas.
 
 ### Fase 3B — Modo Recolección y Captura Directa (iPhone USB / Simulator / Android ADB)
-- **Captura en vivo** desde **iPhone/iPad físico por USB** (nativo con `CoreMediaIO` + `AVFoundation`), **Simuladores iOS** (`xcrun simctl`) y **Android físicos o emuladores** (`adb`), disponible tanto en el modo **Recolección (`⌘2`)** como en el botón **Capturar (`⌘⇧C`)** en Mockup 3D y Tiendas.
+- **Captura en vivo** desde **iPhone/iPad físico por USB** (nativo con `CoreMediaIO` + `AVFoundation`), **Simuladores iOS** (`xcrun simctl`) y **Android físicos o emuladores** (`adb`), con monitor en vivo, animación de flash y sonido nativo de obturador.
   > **Nota (iPhone físico por USB):** la primera vez que captures desde un iPhone o iPad físico conectado por USB, macOS te pedirá confirmar el permiso de **Cámara** para leer la señal de pantalla USB (es el mecanismo estándar de `CoreMediaIO` que usa QuickTime Player).
-- **Flujo rápido en 3 pasos:** 1) capturar pantallas del dispositivo → 2) redactar *Título y descripción* (navegando con `Tab`) o *Nota rápida* y ordenar la cola → 3) elegir la plantilla al final para generar los slides en Marco 2D.
+- **Flujo rápido en 3 pasos:** 1) mirar el monitor en vivo y capturar (`⌘⇧C`) → 2) redactar *Título y descripción* (navegando con `Tab`) o *Nota rápida* y ordenar la secuencia → 3) elegir la plantilla al final para generar los slides en Marco 2D. Todo se guarda dentro del paquete `.chan`.
 
-Consulta el plan completo de próximas fases (Animación 3D/Video y CLI/MCP) en [ROADMAP.md](ROADMAP.md).
+### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (para Agentes de IA)
+Binario nativo Swift compartido con el motor de Chanchan que expone **14 herramientas MCP** por `stdio` (JSON-RPC 2.0) y ejecución directa por terminal:
+- **Dispositivos:** `devices_list`, `device_capture`
+- **Proyectos `.chan`:** `project_create`, `project_inspect`
+- **Mockup 3D (todos los ejes + formatos):** `mockup3d_configure`, `mockup3d_render` (`yaw`, `pitch`, `roll`, `distance`, `fov`, `panX`, `panY`, asignación de capturas, salida `png` / `jpeg` / `heic` / `tiff`)
+- **Modo Recolección + Agente:** `collector_add_capture`, `collector_update_item` (el agente lee tus notas rápidas y redacta título + descripción), `collector_reorder` (define posiciones finales), `collector_generate_slides`
+- **Tiendas & Multi-idioma:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
+
+#### Configuración MCP (`mcp_config.json` / Claude Desktop / Cursor / Antigravity)
+
+```json
+{
+  "mcpServers": {
+    "chanchan": {
+      "command": "/Users/baldomerocho/Projects/editor/chanchan/.build/DerivedData/Build/Products/Release/chanchan-cli",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+#### Uso rápido desde CLI
+
+```bash
+# Compilar la app y el CLI/MCP en Release
+xcodegen generate
+xcodebuild -project Chanchan.xcodeproj -scheme chanchan-cli -configuration Release -derivedDataPath .build/DerivedData build
+xcodebuild -project Chanchan.xcodeproj -scheme Chanchan -configuration Release -derivedDataPath .build/DerivedData build
+
+# Ejemplos CLI
+./.build/DerivedData/Build/Products/Release/chanchan-cli devices
+./.build/DerivedData/Build/Products/Release/chanchan-cli call mockup3d_render '{"outputPath":"/tmp/hero.jpg","deviceId":"iphone-16-pro","yaw":-25,"pitch":8,"roll":5,"format":"jpeg"}'
+```
+
+Consulta el plan completo de próximas fases (Animación 3D/Video y Fase 4 de realismo) en [ROADMAP.md](ROADMAP.md).
 
 ## Compilar y ejecutar
 

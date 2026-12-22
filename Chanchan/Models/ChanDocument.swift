@@ -25,15 +25,17 @@ enum ChanDocumentError: LocalizedError {
 }
 
 /// Serializable `.chan` package format (macOS bundle folder: `project.json` + `assets/*.png`).
-/// Designed so both Chanchan.app and future CLI / MCP tools can read, localize, and render projects cleanly.
+/// Stores Mockup 3D, Store Slides (with multi-language copy), AND Collector Queue (captured screens + notes + order),
+/// allowing both Chanchan.app and the CLI / MCP Server to collaborate seamlessly on the same project.
 struct ChanProjectManifest: Codable, Sendable {
-    static let currentFormatVersion = 1
+    static let currentFormatVersion = 2
 
     var formatVersion: Int = currentFormatVersion
     var savedAt: Date = Date()
     var workspaceMode: AppWorkspaceMode
     var mockup3D: Mockup3DDTO
     var storeProject: StoreProjectDTO
+    var collector: CollectorDTO?
 
     struct Mockup3DDTO: Codable, Sendable {
         var deviceID: String
@@ -100,6 +102,27 @@ struct ChanProjectManifest: Codable, Sendable {
         var localizedScreenAssetFilenames: [String: String]
         var localizedScreenImageNames: [String: String]
     }
+
+    struct CollectorDTO: Codable, Sendable {
+        var selectedTemplateID: String
+        var replaceExistingSlides: Bool
+        var defaultEntryMode: CollectorEntryMode
+        var items: [CollectorItemDTO]
+    }
+
+    struct CollectorItemDTO: Codable, Sendable {
+        var id: UUID
+        var assetFilename: String
+        var sourceName: String
+        var platform: DevicePlatform
+        var suggestedDeviceID: String
+        var capturedAt: Date
+        var entryMode: CollectorEntryMode
+        var note: String
+        var eyebrow: String
+        var headline: String
+        var subtitle: String
+    }
 }
 
 @MainActor
@@ -108,10 +131,10 @@ enum ChanProjectIO {
         workspaceMode: AppWorkspaceMode,
         sceneState: MockupSceneState,
         storeProject: StoreProjectState,
+        collector: CaptureCollectorState? = nil,
         to packageURL: URL
     ) throws {
         let fm = FileManager.default
-        let assetsDir = packageURL.appendingPathComponent("assets", isDirectory: true)
 
         // Stage into a temporary directory first, then atomically replace packageURL
         let tempDir = fm.temporaryDirectory.appendingPathComponent("chanchan_save_\(UUID().uuidString)", isDirectory: true)
@@ -121,7 +144,7 @@ enum ChanProjectIO {
 
         func writeAsset(_ image: CGImage?, filename: String) throws -> String? {
             guard let image else { return nil }
-            let data = try encodePNG(image)
+            let data = try ImageOutputEncoder.encode(image, format: .png)
             try data.write(to: tempAssets.appendingPathComponent(filename), options: .atomic)
             return filename
         }
@@ -218,10 +241,41 @@ enum ChanProjectIO {
             slides: slideDTOs
         )
 
+        // 3. Collector queue (captured screens + user notes + order)
+        var collectorDTO: ChanProjectManifest.CollectorDTO?
+        if let collector {
+            var itemDTOs: [ChanProjectManifest.CollectorItemDTO] = []
+            for item in collector.items {
+                let filename = "collector_\(item.id.uuidString).png"
+                if let saved = try writeAsset(item.image, filename: filename) {
+                    itemDTOs.append(ChanProjectManifest.CollectorItemDTO(
+                        id: item.id,
+                        assetFilename: saved,
+                        sourceName: item.sourceName,
+                        platform: item.platform,
+                        suggestedDeviceID: item.suggestedDevice.id,
+                        capturedAt: item.capturedAt,
+                        entryMode: item.entryMode,
+                        note: item.note,
+                        eyebrow: item.eyebrow,
+                        headline: item.headline,
+                        subtitle: item.subtitle
+                    ))
+                }
+            }
+            collectorDTO = ChanProjectManifest.CollectorDTO(
+                selectedTemplateID: collector.selectedTemplateID,
+                replaceExistingSlides: collector.replaceExistingSlides,
+                defaultEntryMode: collector.defaultEntryMode,
+                items: itemDTOs
+            )
+        }
+
         let manifest = ChanProjectManifest(
             workspaceMode: workspaceMode,
             mockup3D: mockupDTO,
-            storeProject: storeDTO
+            storeProject: storeDTO,
+            collector: collectorDTO
         )
 
         let encoder = JSONEncoder()
@@ -234,13 +288,13 @@ enum ChanProjectIO {
             try fm.removeItem(at: packageURL)
         }
         try fm.moveItem(at: tempDir, to: packageURL)
-        _ = assetsDir
     }
 
     static func load(
         from packageURL: URL,
         into sceneState: MockupSceneState,
-        storeProject: StoreProjectState
+        storeProject: StoreProjectState,
+        collector: CaptureCollectorState? = nil
     ) throws -> AppWorkspaceMode {
         let accessed = packageURL.startAccessingSecurityScopedResource()
         defer { if accessed { packageURL.stopAccessingSecurityScopedResource() } }
@@ -353,22 +407,42 @@ enum ChanProjectIO {
         storeProject.cachedDeviceRenders.removeAll()
         storeProject.cachedRenderRevisions.removeAll()
 
+        // 3. Restore Collector queue if present
+        if let collector {
+            if let cDTO = manifest.collector {
+                collector.selectedTemplateID = cDTO.selectedTemplateID
+                collector.replaceExistingSlides = cDTO.replaceExistingSlides
+                collector.defaultEntryMode = cDTO.defaultEntryMode
+                let restoredItems: [CollectedCaptureItem] = cDTO.items.compactMap { itemDTO in
+                    guard let img = loadAsset(itemDTO.assetFilename) else { return nil }
+                    let spec = DeviceSpec.catalog.first(where: { $0.id == itemDTO.suggestedDeviceID }) ?? .iphone16Pro
+                    return CollectedCaptureItem(
+                        id: itemDTO.id,
+                        image: img,
+                        sourceName: itemDTO.sourceName,
+                        platform: itemDTO.platform,
+                        suggestedDevice: spec,
+                        capturedAt: itemDTO.capturedAt,
+                        entryMode: itemDTO.entryMode,
+                        note: itemDTO.note,
+                        eyebrow: itemDTO.eyebrow,
+                        headline: itemDTO.headline,
+                        subtitle: itemDTO.subtitle
+                    )
+                }
+                collector.items = restoredItems
+                collector.selectedItemID = restoredItems.first?.id
+            } else {
+                collector.items = []
+                collector.selectedItemID = nil
+            }
+        }
+
         let name = packageURL.lastPathComponent
         sceneState.statusMessage = "Proyecto abierto: \(name)"
         storeProject.statusMessage = "Proyecto abierto: \(name)"
+        collector?.statusMessage = "Proyecto abierto: \(name)"
 
         return manifest.workspaceMode
-    }
-
-    private static func encodePNG(_ image: CGImage) throws -> Data {
-        let data = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil) else {
-            throw ChanDocumentError.encodingFailed
-        }
-        CGImageDestinationAddImage(dest, image, nil)
-        guard CGImageDestinationFinalize(dest) else {
-            throw ChanDocumentError.encodingFailed
-        }
-        return data as Data
     }
 }

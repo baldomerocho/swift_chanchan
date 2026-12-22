@@ -15,8 +15,9 @@
 - [ ] **3C — Animación 3D y Exportación a Video (estilo Rotato)**
   - Keyframes de cámara con curvas suaves predefinidas (*Ease In-Out*, *Spring*, *Expo Out*, *Lineal*) y presets de animación.
   - Soporte de video en la pantalla del dispositivo (`VideoMaterial`) y exportación determinista frame-a-frame a MP4 (H.264/HEVC) y ProRes 4444 transparente (`AVAssetWriter`).
-- [ ] **3D — CLI (`chanchan-cli`) y Servidor MCP**
-  - Interfaz de línea de comandos y servidor MCP para que agentes de IA puedan abrir proyectos `.chan`, inyectar capturas, traducir textos multi-idioma, aplicar plantillas y exportar renders/lotes/videos.
+- [x] **3D — CLI (`chanchan-cli`) y Servidor MCP** *(completado)*
+  - Binario nativo Swift `chanchan-cli` con comandos directos y servidor MCP JSON-RPC 2.0 por `stdio` (14 herramientas).
+  - Control total por agente: dispositivos/captura, rotación 3D en todos los ejes, formatos `png`/`jpeg`/`heic`/`tiff`, lectura de notas del Modo Recolección en `.chan`, redacción de título/descripción, reordenamiento, generación de slides con plantilla, multi-idioma y exportación en lote.
 
 ## Fase 4 — Realismo y Escenarios (Backlog futuro — baja prioridad por ahora)
 - [ ] Aumentar el realismo geométrico y de materiales de los dispositivos 3D (micro-textura de titanio cepillado, puertos/altavoces, óptica multicapa en cámaras, modelos USDZ de alta fidelidad).

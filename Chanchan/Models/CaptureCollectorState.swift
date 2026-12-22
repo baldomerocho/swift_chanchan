@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Observation
 
-enum CollectorEntryMode: String, CaseIterable, Identifiable, Sendable {
+enum CollectorEntryMode: String, CaseIterable, Identifiable, Codable, Sendable {
     case structuredCopy
     case simpleNote
 
@@ -38,23 +38,29 @@ struct CollectedCaptureItem: Identifiable {
     var subtitle: String
 
     init(
+        id: UUID = UUID(),
         image: CGImage,
         sourceName: String,
         platform: DevicePlatform,
         suggestedDevice: DeviceSpec,
-        entryMode: CollectorEntryMode = .structuredCopy
+        capturedAt: Date = Date(),
+        entryMode: CollectorEntryMode = .structuredCopy,
+        note: String = "",
+        eyebrow: String = "",
+        headline: String = "",
+        subtitle: String = ""
     ) {
-        self.id = UUID()
+        self.id = id
         self.image = image
         self.sourceName = sourceName
         self.platform = platform
         self.suggestedDevice = suggestedDevice
-        self.capturedAt = Date()
+        self.capturedAt = capturedAt
         self.entryMode = entryMode
-        self.note = ""
-        self.eyebrow = ""
-        self.headline = ""
-        self.subtitle = ""
+        self.note = note
+        self.eyebrow = eyebrow
+        self.headline = headline
+        self.subtitle = subtitle
     }
 
     /// Resolves either the structured copy or the quick note into a clean store slide copy.

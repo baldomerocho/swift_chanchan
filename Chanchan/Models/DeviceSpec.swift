@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-enum DevicePlatform: String, CaseIterable, Identifiable, Sendable {
+enum DevicePlatform: String, CaseIterable, Identifiable, Codable, Sendable {
     case ios = "iOS"
     case android = "Android"
 

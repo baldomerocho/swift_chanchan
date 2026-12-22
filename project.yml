@@ -67,3 +67,26 @@ targets:
       - sdk: UniformTypeIdentifiers.framework
       - sdk: AVFoundation.framework
       - sdk: CoreMediaIO.framework
+
+  chanchan-cli:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Chanchan/Models
+      - path: Chanchan/Engine
+      - path: ChanchanCLI
+    settings:
+      base:
+        PRODUCT_NAME: chanchan-cli
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
+    frameworks:
+      - sdk: RealityKit.framework
+      - sdk: Metal.framework
+      - sdk: CoreImage.framework
+      - sdk: QuartzCore.framework
+      - sdk: UniformTypeIdentifiers.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreMediaIO.framework
+      - sdk: AppKit.framework

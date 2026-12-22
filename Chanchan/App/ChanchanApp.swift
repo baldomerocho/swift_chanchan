@@ -168,6 +168,7 @@ struct ChanchanApp: App {
                     workspaceMode: workspaceMode,
                     sceneState: sceneState,
                     storeProject: storeProject,
+                    collector: captureCollector,
                     to: url
                 )
                 let msg = "Guardado: \(url.lastPathComponent)"
@@ -200,6 +201,7 @@ struct ChanchanApp: App {
                     workspaceMode: workspaceMode,
                     sceneState: sceneState,
                     storeProject: storeProject,
+                    collector: captureCollector,
                     to: url
                 )
                 currentDocumentURL = url
@@ -234,7 +236,8 @@ struct ChanchanApp: App {
             let restoredMode = try ChanProjectIO.load(
                 from: url,
                 into: sceneState,
-                storeProject: storeProject
+                storeProject: storeProject,
+                collector: captureCollector
             )
             currentDocumentURL = url
             workspaceMode = restoredMode

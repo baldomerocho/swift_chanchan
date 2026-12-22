@@ -134,6 +134,8 @@ final class StoreSlideCompositor {
         to folderURL: URL,
         prefix: String,
         includePrefixInFilenames: Bool,
+        format: ExportImageFormat = .png,
+        quality: Double = 0.92,
         onProgress: @MainActor (Int, Int, String) -> Void
     ) async throws -> Int {
         let fm = FileManager.default
@@ -188,10 +190,10 @@ final class StoreSlideCompositor {
                         preset: preset,
                         deviceImage: renderedDevices[cacheKey]
                     )
-                    let pngData = try renderer.encodePNG(composed)
+                    let imgData = try ImageOutputEncoder.encode(composed, format: format, quality: quality)
 
                     let slug = sanitizedSlug(from: resolved.headline.replacingOccurrences(of: "*", with: ""), fallback: "slide-\(idx + 1)")
-                    let baseName = String(format: "%02d_%@.png", idx + 1, slug)
+                    let baseName = String(format: "%02d_%@.%@", idx + 1, slug, format.fileExtension)
                     let filePrefix: String
                     if includePrefixInFilenames {
                         if isMultiLanguage {
@@ -204,7 +206,7 @@ final class StoreSlideCompositor {
                     }
                     let filename = "\(filePrefix)\(baseName)"
                     let fileURL = presetFolder.appendingPathComponent(filename)
-                    try pngData.write(to: fileURL, options: .atomic)
+                    try imgData.write(to: fileURL, options: .atomic)
 
                     completed += 1
                     onProgress(completed, totalSteps, "Guardado [\(lang.uppercased())] \(folderName)/\(filename)")
