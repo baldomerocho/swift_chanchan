@@ -19,9 +19,14 @@ Aplicación nativa de macOS construida con **Swift 6 + SwiftUI + RealityKit + Me
 ### Fase 3A — Proyectos `.chan`, Multi-idioma y Plantillas
 - **Proyectos `.chan`** (paquete `project.json` + `assets/*.png`, `⌘S` / `⌘⇧S` / `⌘O` y apertura desde Finder).
 - **Multi-idioma** por proyecto (`es`, `en`, `pt`, `fr`, `de`, `it`, `ja`) con textos y capturas opcionales por idioma y exportación en lote por idioma + tienda.
-- **Sección de Plantillas (`⌘3`)** con plantilla editorial oficial y guardado de plantillas personalizadas.
+- **Sección de Plantillas (`⌘3` / `⌘4`)** con plantilla editorial oficial y guardado de plantillas personalizadas.
 
-Consulta el plan completo de próximas fases (Modo Recolección Simulator/ADB, Animación 3D/Video y CLI/MCP) en [ROADMAP.md](ROADMAP.md).
+### Fase 3B — Modo Recolección y Captura Directa (iPhone USB / Simulator / Android ADB)
+- **Captura en vivo** desde **iPhone/iPad físico por USB** (nativo con `CoreMediaIO` + `AVFoundation`), **Simuladores iOS** (`xcrun simctl`) y **Android físicos o emuladores** (`adb`), disponible tanto en el modo **Recolección (`⌘2`)** como en el botón **Capturar (`⌘⇧C`)** en Mockup 3D y Tiendas.
+  > **Nota (iPhone físico por USB):** la primera vez que captures desde un iPhone o iPad físico conectado por USB, macOS te pedirá confirmar el permiso de **Cámara** para leer la señal de pantalla USB (es el mecanismo estándar de `CoreMediaIO` que usa QuickTime Player).
+- **Flujo rápido en 3 pasos:** 1) capturar pantallas del dispositivo → 2) redactar *Título y descripción* (navegando con `Tab`) o *Nota rápida* y ordenar la cola → 3) elegir la plantilla al final para generar los slides en Marco 2D.
+
+Consulta el plan completo de próximas fases (Animación 3D/Video y CLI/MCP) en [ROADMAP.md](ROADMAP.md).
 
 ## Compilar y ejecutar
 
