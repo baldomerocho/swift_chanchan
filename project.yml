@@ -37,6 +37,7 @@ targets:
         LSMinimumSystemVersion: "15.0"
         NSHighResolutionCapable: true
         NSSupportsAutomaticGraphicsSwitching: true
+        NSCameraUsageDescription: "Chanchan necesita acceso de captura para tomar capturas de pantalla de tu iPhone o iPad conectado por USB."
         CFBundleDocumentTypes:
           - CFBundleTypeName: "Proyecto de Chanchan"
             CFBundleTypeRole: Editor
@@ -64,3 +65,5 @@ targets:
       - sdk: CoreImage.framework
       - sdk: QuartzCore.framework
       - sdk: UniformTypeIdentifiers.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreMediaIO.framework

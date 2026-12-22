@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Chanchan necesita acceso de captura para tomar capturas de pantalla de tu iPhone o iPad conectado por USB.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

@@ -1,11 +1,21 @@
+import AVFoundation
 import CoreGraphics
+import CoreImage
+import CoreMediaIO
 import Foundation
 import ImageIO
+
+enum ConnectedDeviceSource: String, Hashable, Sendable {
+    case iosPhysicalUSB
+    case iosSimulator
+    case androidADB
+}
 
 struct ConnectedMobileDevice: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     let platform: DevicePlatform
+    let source: ConnectedDeviceSource
     let subtitle: String
 
     var suggestedSpec: DeviceSpec {
@@ -26,6 +36,9 @@ enum DeviceCaptureError: LocalizedError {
     case toolNotFound(String)
     case commandFailed(String)
     case invalidImageData
+    case cameraPermissionDenied
+    case usbDeviceNotFound
+    case captureTimedOut
 
     var errorDescription: String? {
         switch self {
@@ -34,26 +47,180 @@ enum DeviceCaptureError: LocalizedError {
         case .commandFailed(let detail):
             return "Error al capturar pantalla: \(detail)"
         case .invalidImageData:
-            return "La captura recibida del dispositivo no es una imagen PNG válida."
+            return "La captura recibida del dispositivo no es una imagen válida."
+        case .cameraPermissionDenied:
+            return "Permiso denegado para captura de pantalla USB. Actívalo en Ajustes del Sistema → Privacidad y Seguridad → Cámara."
+        case .usbDeviceNotFound:
+            return "El iPhone USB ya no está conectado o bloqueado."
+        case .captureTimedOut:
+            return "Tiempo agotado esperando la pantalla del iPhone (asegúrate de tenerlo desbloqueado y conectado por USB)."
         }
     }
 }
 
-/// Discovers running iOS Simulators (`xcrun simctl`) and connected Android devices/emulators (`adb`)
-/// and captures crisp PNG screenshots directly into memory.
+/// Discovers and captures screenshots from:
+/// 1) Physical USB iPhones (native macOS CoreMediaIO + AVFoundation screen capture, same as QuickTime Player)
+/// 2) Booted iOS Simulators (`xcrun simctl`)
+/// 3) Connected Android physical phones & emulators (`adb`)
 enum DeviceCaptureBridge {
+    private static let cmioEnabledLock = NSLock()
+    nonisolated(unsafe) private static var didEnableCMIO = false
+
     static func discoverConnectedDevices() async -> [ConnectedMobileDevice] {
-        async let ios = discoverBootedIOSSimulators()
+        async let usbIOS = discoverPhysicalUSBIOSDevices()
+        async let simIOS = discoverBootedIOSSimulators()
         async let android = discoverAndroidADBDevices()
-        return await ios + android
+        return await usbIOS + simIOS + android
     }
 
     static func captureScreenshot(from device: ConnectedMobileDevice) async throws -> CGImage {
-        switch device.platform {
-        case .ios:
+        switch device.source {
+        case .iosPhysicalUSB:
+            return try await capturePhysicalUSBIOS(uniqueID: device.id)
+        case .iosSimulator:
             return try await captureIOSSimulator(udid: device.id)
-        case .android:
+        case .androidADB:
             return try await captureAndroidADB(serial: device.id)
+        }
+    }
+
+    // MARK: - Physical USB iPhone / iPad (CoreMediaIO + AVFoundation)
+
+    private static func enableCMIOScreenCaptureIfNeeded() async {
+        let shouldWait: Bool = cmioEnabledLock.withLock {
+            if didEnableCMIO { return false }
+            var prop = CMIOObjectPropertyAddress(
+                mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyAllowScreenCaptureDevices),
+                mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
+                mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain)
+            )
+            var allow: UInt32 = 1
+            CMIOObjectSetPropertyData(
+                CMIOObjectID(kCMIOObjectSystemObject),
+                &prop,
+                0,
+                nil,
+                UInt32(MemoryLayout<UInt32>.size),
+                &allow
+            )
+            didEnableCMIO = true
+            return true
+        }
+        // Give CoreMediaIO a brief moment on first activation to enumerate USB iOS screen devices
+        if shouldWait {
+            try? await Task.sleep(for: .milliseconds(350))
+        }
+    }
+
+    private static func discoverPhysicalUSBIOSDevices() async -> [ConnectedMobileDevice] {
+        await enableCMIOScreenCaptureIfNeeded()
+        let discovery = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.external],
+            mediaType: .muxed,
+            position: .unspecified
+        )
+        return discovery.devices
+            .filter { $0.modelID == "iOS Device" && $0.isConnected && !$0.isSuspended }
+            .map { dev in
+                ConnectedMobileDevice(
+                    id: dev.uniqueID,
+                    name: dev.localizedName,
+                    platform: .ios,
+                    source: .iosPhysicalUSB,
+                    subtitle: "iPhone / iPad · USB"
+                )
+            }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private static func capturePhysicalUSBIOS(uniqueID: String) async throws -> CGImage {
+        await enableCMIOScreenCaptureIfNeeded()
+
+        // Ensure macOS capture permission
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        if status == .notDetermined {
+            let granted = await AVCaptureDevice.requestAccess(for: .video)
+            guard granted else { throw DeviceCaptureError.cameraPermissionDenied }
+        } else if status == .denied || status == .restricted {
+            throw DeviceCaptureError.cameraPermissionDenied
+        }
+
+        let discovery = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.external],
+            mediaType: .muxed,
+            position: .unspecified
+        )
+        guard let device = discovery.devices.first(where: { $0.uniqueID == uniqueID }) else {
+            throw DeviceCaptureError.usbDeviceNotFound
+        }
+
+        return try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let session = AVCaptureSession()
+                let grabber = SingleFrameGrabber()
+                let queue = DispatchQueue(label: "com.chanchan.usb.ios.capture")
+
+                do {
+                    session.beginConfiguration()
+                    let input = try AVCaptureDeviceInput(device: device)
+                    guard session.canAddInput(input) else {
+                        session.commitConfiguration()
+                        continuation.resume(throwing: DeviceCaptureError.commandFailed("No se pudo abrir la señal USB del iPhone."))
+                        return
+                    }
+                    session.addInput(input)
+
+                    let output = AVCaptureVideoDataOutput()
+                    output.alwaysDiscardsLateVideoFrames = true
+                    output.setSampleBufferDelegate(grabber, queue: queue)
+                    guard session.canAddOutput(output) else {
+                        session.commitConfiguration()
+                        continuation.resume(throwing: DeviceCaptureError.commandFailed("No se pudo configurar la salida de video USB."))
+                        return
+                    }
+                    session.addOutput(output)
+                    session.commitConfiguration()
+                } catch {
+                    continuation.resume(throwing: DeviceCaptureError.commandFailed(error.localizedDescription))
+                    return
+                }
+
+                let semaphore = DispatchSemaphore(value: 0)
+                var capturedImage: CGImage?
+
+                grabber.onFrame = { cgImage in
+                    capturedImage = cgImage
+                    semaphore.signal()
+                }
+
+                session.startRunning()
+                let waitResult = semaphore.wait(timeout: .now() + 5.0)
+                session.stopRunning()
+
+                if waitResult == .success, let image = capturedImage {
+                    continuation.resume(returning: image)
+                } else {
+                    continuation.resume(throwing: DeviceCaptureError.captureTimedOut)
+                }
+            }
+        }
+    }
+
+    private final class SingleFrameGrabber: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+        var onFrame: ((CGImage) -> Void)?
+        private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+        private var finished = false
+
+        func captureOutput(
+            _ output: AVCaptureOutput,
+            didOutput sampleBuffer: CMSampleBuffer,
+            from connection: AVCaptureConnection
+        ) {
+            guard !finished, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
+            guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return }
+            finished = true
+            onFrame?(cgImage)
         }
     }
 
@@ -88,6 +255,7 @@ enum DeviceCaptureBridge {
                     id: sim.udid,
                     name: sim.name,
                     platform: .ios,
+                    source: .iosSimulator,
                     subtitle: "\(cleanRuntime) · Simulador"
                 ))
             }
@@ -162,6 +330,7 @@ enum DeviceCaptureBridge {
                 id: serial,
                 name: displayName,
                 platform: .android,
+                source: .androidADB,
                 subtitle: subtitle
             ))
         }
@@ -209,7 +378,6 @@ enum DeviceCaptureBridge {
                     return
                 }
 
-                // Read pipes before waitUntilExit to prevent buffer deadlock on large PNG payloads
                 let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
                 let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
                 process.waitUntilExit()
