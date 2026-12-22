@@ -1,0 +1,228 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+@main
+struct ChanchanApp: App {
+    @State private var workspaceMode: AppWorkspaceMode = .mockup3D
+    @State private var currentDocumentURL: URL?
+    @State private var sceneState = MockupSceneState()
+    @State private var storeProject = StoreProjectState()
+    @State private var templateLibrary = TemplateLibrary()
+
+    var body: some Scene {
+        WindowGroup("Chanchan — Mockup & Store Studio") {
+            ContentView(
+                workspaceMode: $workspaceMode,
+                currentDocumentURL: $currentDocumentURL,
+                sceneState: sceneState,
+                storeProject: storeProject,
+                templateLibrary: templateLibrary,
+                onSaveProject: saveProject,
+                onSaveProjectAs: saveProjectAs,
+                onOpenProject: openProjectPanel
+            )
+            .frame(minWidth: 1140, minHeight: 740)
+            .onOpenURL { url in
+                if url.pathExtension.lowercased() == "chan" {
+                    openProject(at: url)
+                }
+            }
+        }
+        .defaultSize(width: 1400, height: 890)
+        .windowToolbarStyle(.unified)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Abrir proyecto (.chan)…") {
+                    openProjectPanel()
+                }
+                .keyboardShortcut("o", modifiers: [.command])
+
+                Button("Guardar proyecto (.chan)") {
+                    saveProject()
+                }
+                .keyboardShortcut("s", modifiers: [.command])
+
+                Button("Guardar proyecto como…") {
+                    saveProjectAs()
+                }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+
+                Divider()
+
+                Button("Importar captura de pantalla…") {
+                    sceneState.requestOpenScreenPicker = true
+                }
+                .keyboardShortcut("i", modifiers: [.command])
+
+                Button("Importar modelo .usdz…") {
+                    sceneState.requestOpenUSDZPicker = true
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+
+                Divider()
+
+                Button(workspaceMode == .mockup3D ? "Exportar PNG…" : "Exportar capturas en lote…") {
+                    switch workspaceMode {
+                    case .mockup3D:
+                        sceneState.showExportSheet = true
+                    case .storeScreenshots, .templates:
+                        storeProject.showBatchExportSheet = true
+                    }
+                }
+                .keyboardShortcut("e", modifiers: [.command])
+            }
+
+            CommandGroup(replacing: .pasteboard) {
+                Button("Pegar captura desde portapapeles") {
+                    let pb = NSPasteboard.general
+                    if let nsImage = NSImage(pasteboard: pb),
+                       let cgImage = nsImage.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                        applyPastedImage(cgImage, name: "Portapapeles")
+                    } else if let urls = pb.readObjects(
+                        forClasses: [NSURL.self],
+                        options: [.urlReadingFileURLsOnly: true]
+                    ) as? [URL], let first = urls.first,
+                              let cgImage = try? ScreenTextureProvider.loadCGImage(from: first) {
+                        applyPastedImage(cgImage, name: first.lastPathComponent)
+                    }
+                }
+                .keyboardShortcut("v", modifiers: [.command])
+            }
+
+            CommandMenu("Espacio de trabajo") {
+                Button("Mockup 3D") {
+                    workspaceMode = .mockup3D
+                }
+                .keyboardShortcut("1", modifiers: [.command])
+
+                Button("Capturas de Tienda") {
+                    workspaceMode = .storeScreenshots
+                }
+                .keyboardShortcut("2", modifiers: [.command])
+
+                Button("Plantillas") {
+                    workspaceMode = .templates
+                }
+                .keyboardShortcut("3", modifiers: [.command])
+
+                Divider()
+
+                Button("Añadir nuevo slide") {
+                    workspaceMode = .storeScreenshots
+                    storeProject.addSlide()
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            }
+
+            CommandMenu("Cámara") {
+                ForEach(CameraPreset.allCases) { preset in
+                    Button(preset.title) {
+                        sceneState.apply(preset: preset)
+                    }
+                }
+                Divider()
+                Button("Restablecer cámara") {
+                    sceneState.resetCamera()
+                }
+                .keyboardShortcut("0", modifiers: [.command])
+            }
+        }
+    }
+
+    // MARK: - .chan Project Persistence
+
+    @MainActor
+    private func saveProject() {
+        if let url = currentDocumentURL {
+            do {
+                try ChanProjectIO.save(
+                    workspaceMode: workspaceMode,
+                    sceneState: sceneState,
+                    storeProject: storeProject,
+                    to: url
+                )
+                let msg = "Guardado: \(url.lastPathComponent)"
+                sceneState.statusMessage = msg
+                storeProject.statusMessage = msg
+            } catch {
+                let msg = "Error al guardar: \(error.localizedDescription)"
+                sceneState.statusMessage = msg
+                storeProject.statusMessage = msg
+            }
+        } else {
+            saveProjectAs()
+        }
+    }
+
+    @MainActor
+    private func saveProjectAs() {
+        let panel = NSSavePanel()
+        panel.title = "Guardar proyecto de Chanchan (.chan)"
+        panel.allowedContentTypes = [.chanProject]
+        let defaultName = storeProject.exportPrefix.isEmpty ? "MiProyecto" : storeProject.exportPrefix
+        panel.nameFieldStringValue = "\(defaultName).chan"
+
+        if panel.runModal() == .OK, var url = panel.url {
+            if url.pathExtension.lowercased() != "chan" {
+                url.appendPathExtension("chan")
+            }
+            do {
+                try ChanProjectIO.save(
+                    workspaceMode: workspaceMode,
+                    sceneState: sceneState,
+                    storeProject: storeProject,
+                    to: url
+                )
+                currentDocumentURL = url
+                let msg = "Proyecto guardado: \(url.lastPathComponent)"
+                sceneState.statusMessage = msg
+                storeProject.statusMessage = msg
+            } catch {
+                let msg = "Error al guardar: \(error.localizedDescription)"
+                sceneState.statusMessage = msg
+                storeProject.statusMessage = msg
+            }
+        }
+    }
+
+    @MainActor
+    private func openProjectPanel() {
+        let panel = NSOpenPanel()
+        panel.title = "Abrir proyecto de Chanchan (.chan)"
+        panel.allowedContentTypes = [.chanProject]
+        panel.allowsMultipleSelection = false
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+
+        if panel.runModal() == .OK, let url = panel.url {
+            openProject(at: url)
+        }
+    }
+
+    @MainActor
+    private func openProject(at url: URL) {
+        do {
+            let restoredMode = try ChanProjectIO.load(
+                from: url,
+                into: sceneState,
+                storeProject: storeProject
+            )
+            currentDocumentURL = url
+            workspaceMode = restoredMode
+        } catch {
+            let msg = "No se pudo abrir \(url.lastPathComponent): \(error.localizedDescription)"
+            sceneState.statusMessage = msg
+            storeProject.statusMessage = msg
+        }
+    }
+
+    private func applyPastedImage(_ image: CGImage, name: String) {
+        switch workspaceMode {
+        case .mockup3D:
+            sceneState.setScreenImage(image, name: name)
+        case .storeScreenshots, .templates:
+            storeProject.setScreenImage(image, name: name)
+        }
+    }
+}

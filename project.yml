@@ -1,0 +1,66 @@
+name: Chanchan
+options:
+  bundleIdPrefix: com.chanchan
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    PRODUCT_NAME: Chanchan
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: NO
+    ENABLE_APP_SANDBOX: NO
+
+targets:
+  Chanchan:
+    type: application
+    platform: macOS
+    sources:
+      - path: Chanchan
+        excludes:
+          - "**/*.md"
+    info:
+      path: Chanchan/App/Info.plist
+      properties:
+        CFBundleDisplayName: Chanchan
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSMinimumSystemVersion: "15.0"
+        NSHighResolutionCapable: true
+        NSSupportsAutomaticGraphicsSwitching: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: "Proyecto de Chanchan"
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSTypeIsPackage: true
+            LSItemContentTypes:
+              - com.chanchan.project
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.chanchan.project
+            UTTypeDescription: "Proyecto de Chanchan (.chan)"
+            UTTypeConformsTo:
+              - com.apple.package
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - chan
+    settings:
+      base:
+        INFOPLIST_FILE: Chanchan/App/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.chanchan.mockupstudio
+        COMBINE_HIDPI_IMAGES: YES
+    frameworks:
+      - sdk: RealityKit.framework
+      - sdk: Metal.framework
+      - sdk: CoreImage.framework
+      - sdk: QuartzCore.framework
+      - sdk: UniformTypeIdentifiers.framework

@@ -1,0 +1,540 @@
+import AppKit
+import RealityKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+@MainActor
+final class ViewportSceneController {
+    let root = Entity()
+    let deviceContainer = Entity()
+    let lightContainer = Entity()
+    let iblContainer = Entity()
+    let shadowContainer = Entity()
+    let camera = PerspectiveCamera()
+
+    var appliedGeometryRevision = -1
+    var appliedMaterialRevision = -1
+    var appliedLightingRevision = -1
+    var appliedShadowVisible = false
+    var cachedShadowTexture: TextureResource?
+    var activeIBLEntity: Entity?
+    var isInitialized = false
+
+    func setupInitialScene() {
+        guard !isInitialized else { return }
+        isInitialized = true
+        root.name = "chanchan_viewport_root"
+        deviceContainer.name = "chanchan_device_container"
+        lightContainer.name = "chanchan_light_container"
+        iblContainer.name = "chanchan_ibl_container"
+        shadowContainer.name = "chanchan_shadow_container"
+
+        root.addChild(deviceContainer)
+        root.addChild(shadowContainer)
+        root.addChild(lightContainer)
+        root.addChild(iblContainer)
+        root.addChild(camera)
+    }
+
+    func syncCameraAndRoll(state: MockupSceneState) {
+        StudioLightingBuilder.applyCameraPose(state.cameraPose, to: camera)
+        deviceContainer.orientation = state.cameraPose.deviceRollQuaternion
+    }
+
+    func syncSceneIfNeeded(state: MockupSceneState) async {
+        setupInitialScene()
+        syncCameraAndRoll(state: state)
+
+        if cachedShadowTexture == nil {
+            cachedShadowTexture = try? await ScreenTextureProvider.makeContactShadowTexture()
+        }
+
+        // 1. Lighting + Studio IBL rebuild if needed (exact same IBL as OffscreenRenderer!)
+        if appliedLightingRevision != state.lightingRevision {
+            appliedLightingRevision = state.lightingRevision
+            lightContainer.children.removeAll()
+            let rig = StudioLightingBuilder.buildLightRig(
+                preset: state.lightingPreset,
+                intensityMultiplier: state.lightIntensity
+            )
+            lightContainer.addChild(rig)
+
+            iblContainer.children.removeAll()
+            if let studioEnv = try? await StudioLightingBuilder.studioEnvironment(for: state.lightingPreset) {
+                let iblEntity = StudioLightingBuilder.buildIBLLightEntity(
+                    environment: studioEnv,
+                    intensityMultiplier: state.lightIntensity
+                )
+                iblContainer.addChild(iblEntity)
+                activeIBLEntity = iblEntity
+                StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
+            }
+        }
+
+        // 2. Geometry rebuild if device or USDZ changed
+        let needsGeometry = appliedGeometryRevision != state.geometryRevision
+        let needsMaterial = appliedMaterialRevision != state.materialRevision
+
+        if needsGeometry || needsMaterial {
+            let screenTexture: TextureResource?
+            if let cgImage = state.screenImage {
+                screenTexture = try? await ScreenTextureProvider.makeTextureResource(
+                    from: cgImage,
+                    for: state.selectedDevice,
+                    contentMode: state.screenContentMode,
+                    glassSheenStrength: 0
+                )
+            } else {
+                screenTexture = nil
+            }
+
+            let screenMat = DeviceMeshBuilder.makeScreenMaterial(
+                texture: screenTexture,
+                glassReflection: state.glassReflectionEnabled,
+                reflectionStrength: state.glassReflectionStrength
+            )
+
+            if needsGeometry {
+                appliedGeometryRevision = state.geometryRevision
+                appliedMaterialRevision = state.materialRevision
+                deviceContainer.children.removeAll()
+
+                do {
+                    let entity: Entity
+                    if let usdzURL = state.customUSDZURL {
+                        entity = try await DeviceMeshBuilder.loadCustomUSDZ(
+                            from: usdzURL,
+                            screenMaterial: screenMat
+                        )
+                    } else {
+                        entity = try DeviceMeshBuilder.buildProceduralDevice(
+                            spec: state.selectedDevice,
+                            finish: state.selectedFinish,
+                            screenMaterial: screenMat
+                        )
+                    }
+                    deviceContainer.addChild(entity)
+                    if let iblEntity = activeIBLEntity {
+                        StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
+                    }
+                } catch {
+                    state.statusMessage = "Error cargando modelo 3D: \(error.localizedDescription)"
+                }
+
+                rebuildShadow(state: state)
+            } else if needsMaterial {
+                appliedMaterialRevision = state.materialRevision
+                if let deviceRoot = deviceContainer.children.first {
+                    DeviceMeshBuilder.updateScreenMaterial(in: deviceRoot, material: screenMat)
+                    if !state.isUsingCustomUSDZ {
+                        DeviceMeshBuilder.updateFinishMaterials(in: deviceRoot, finish: state.selectedFinish)
+                    }
+                }
+            }
+        }
+
+        // 3. Shadow toggle sync
+        if appliedShadowVisible != state.showShadow {
+            rebuildShadow(state: state)
+        }
+    }
+
+    private func rebuildShadow(state: MockupSceneState) {
+        appliedShadowVisible = state.showShadow
+        shadowContainer.children.removeAll()
+        guard state.showShadow else { return }
+        let shadow = StudioLightingBuilder.buildContactShadow(
+            for: state.selectedDevice,
+            shadowTexture: cachedShadowTexture
+        )
+        shadowContainer.addChild(shadow)
+    }
+}
+
+struct ViewportView: View {
+    @Bindable var state: MockupSceneState
+    @State private var controller = ViewportSceneController()
+    @State private var isDropTargeted = false
+
+    private var canvasAspectRatio: CGFloat {
+        CGFloat(state.exportPreset.width) / CGFloat(state.exportPreset.height)
+    }
+
+    var body: some View {
+        let _ = state.cameraPose
+        ZStack {
+            // Outer dark studio desk surrounding the exact-aspect export canvas
+            Color(nsColor: NSColor(srgbRed: 0.09, green: 0.095, blue: 0.11, alpha: 1.0))
+
+            // Exact-aspect-ratio WYSIWYG canvas (matches OffscreenRenderer 1:1!)
+            ZStack {
+                ViewportBackgroundLayer(style: state.viewportBackground)
+
+                RealityView { content in
+                    controller.setupInitialScene()
+                    content.camera = .virtual
+                    content.add(controller.root)
+                    await controller.syncSceneIfNeeded(state: state)
+                } update: { _ in
+                    controller.syncCameraAndRoll(state: state)
+                }
+                .task(id: syncTriggerKey) {
+                    await controller.syncSceneIfNeeded(state: state)
+                }
+            }
+            .aspectRatio(canvasAspectRatio, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.45), radius: 24, y: 10)
+            .padding(.top, 52)
+            .padding(.bottom, 74)
+            .padding(.horizontal, 28)
+
+            // Native AppKit overlay for reliable Finder Drag & Drop, Orbit, Scroll Zoom, and Pinch
+            ViewportInteractionOverlay(
+                isDropTargeted: $isDropTargeted,
+                onOrbit: { dx, dy in
+                    state.orbit(deltaX: dx, deltaY: dy)
+                },
+                onZoom: { factor in
+                    state.zoom(delta: factor)
+                },
+                onDoubleClick: {
+                    state.resetCamera()
+                },
+                onDropURL: { url in
+                    handleDroppedURL(url)
+                },
+                onDropImage: { image, name in
+                    state.setScreenImage(image, name: name)
+                }
+            )
+
+            // Drop target highlight
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+                    .background(Color.accentColor.opacity(0.10).clipShape(RoundedRectangle(cornerRadius: 16)))
+                    .padding(16)
+                    .overlay(
+                        VStack(spacing: 8) {
+                            Image(systemName: "photo.badge.plus")
+                                .font(.system(size: 38, weight: .semibold))
+                                .foregroundStyle(Color.accentColor)
+                            Text("Suelta tu captura (PNG/JPG/HEIC) o modelo .USDZ")
+                                .font(.headline)
+                        }
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 16)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    )
+                    .allowsHitTesting(false)
+            }
+
+            // Floating HUD overlays (top info + bottom camera preset bar)
+            VStack {
+                HStack(spacing: 10) {
+                    Label("\(state.exportPreset.title) · \(state.exportPreset.subtitle)", systemImage: "aspectratio")
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background(.ultraThinMaterial, in: Capsule())
+
+                    if let message = state.statusMessage {
+                        Label(message, systemImage: "checkmark.circle.fill")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(.ultraThinMaterial, in: Capsule())
+                    }
+
+                    Spacer()
+
+                    Text("Arrastra para rotar · Scroll para zoom · Suelta PNG/JPG aquí")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+
+                Spacer()
+
+                cameraPresetBar
+                    .padding(.bottom, 16)
+            }
+        }
+    }
+
+    private var syncTriggerKey: String {
+        "\(state.geometryRevision)-\(state.materialRevision)-\(state.lightingRevision)-\(state.showShadow)-\(state.lightIntensity)-\(state.glassReflectionEnabled)-\(state.glassReflectionStrength)-\(state.screenContentMode.rawValue)"
+    }
+
+    private func handleDroppedURL(_ url: URL) {
+        let ext = url.pathExtension.lowercased()
+        if ext == "usdz" || ext == "usd" || ext == "usdc" || ext == "reality" {
+            state.setCustomUSDZ(url)
+        } else if let cgImage = try? ScreenTextureProvider.loadCGImage(from: url) {
+            state.setScreenImage(cgImage, name: url.lastPathComponent)
+        } else {
+            state.statusMessage = "Formato no soportado: .\(ext)"
+        }
+    }
+
+    private var cameraPresetBar: some View {
+        HStack(spacing: 6) {
+            ForEach(CameraPreset.allCases) { preset in
+                Button {
+                    state.apply(preset: preset)
+                } label: {
+                    Label(preset.title, systemImage: preset.symbolName)
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            state.selectedPreset == preset
+                                ? Color.accentColor.opacity(0.28)
+                                : Color.clear,
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+
+            Divider()
+                .frame(height: 16)
+                .padding(.horizontal, 2)
+
+            Button {
+                state.zoom(delta: 0.90)
+            } label: {
+                Image(systemName: "plus.magnifyingglass")
+                    .font(.caption.weight(.semibold))
+                    .padding(6)
+            }
+            .buttonStyle(.plain)
+            .help("Acercar")
+
+            Button {
+                state.zoom(delta: 1.12)
+            } label: {
+                Image(systemName: "minus.magnifyingglass")
+                    .font(.caption.weight(.semibold))
+                    .padding(6)
+            }
+            .buttonStyle(.plain)
+            .help("Alejar")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+    }
+}
+
+struct ViewportBackgroundLayer: View {
+    let style: ViewportBackgroundStyle
+
+    var body: some View {
+        if style.isTransparent {
+            CheckerboardView()
+        } else {
+            let (top, bottom) = style.gradientColors
+            LinearGradient(
+                colors: [top.swiftUIColor, bottom.swiftUIColor],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+}
+
+struct CheckerboardView: View {
+    let squareSize: CGFloat = 16
+
+    var body: some View {
+        Canvas { context, size in
+            let cols = Int(ceil(size.width / squareSize))
+            let rows = Int(ceil(size.height / squareSize))
+            let light = Color(white: 0.22)
+            let dark = Color(white: 0.16)
+
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(dark))
+            for row in 0..<rows {
+                for col in 0..<cols where (row + col).isMultiple(of: 2) {
+                    let rect = CGRect(
+                        x: CGFloat(col) * squareSize,
+                        y: CGFloat(row) * squareSize,
+                        width: squareSize,
+                        height: squareSize
+                    )
+                    context.fill(Path(rect), with: .color(light))
+                }
+            }
+        }
+    }
+}
+
+/// Native AppKit interaction + NSDraggingDestination layer sitting above RealityView.
+/// Eliminates RealityView swallowing Finder file drops and provides silky orbit/zoom/pinch controls.
+private struct ViewportInteractionOverlay: NSViewRepresentable {
+    @Binding var isDropTargeted: Bool
+    let onOrbit: (Float, Float) -> Void
+    let onZoom: (Float) -> Void
+    let onDoubleClick: () -> Void
+    let onDropURL: (URL) -> Void
+    let onDropImage: (CGImage, String) -> Void
+
+    func makeNSView(context: Context) -> InteractionNSView {
+        let view = InteractionNSView()
+        updateCallbacks(on: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: InteractionNSView, context: Context) {
+        updateCallbacks(on: nsView)
+    }
+
+    private func updateCallbacks(on view: InteractionNSView) {
+        view.onDropTargetedChanged = { targeted in
+            if isDropTargeted != targeted {
+                isDropTargeted = targeted
+            }
+        }
+        view.onOrbit = onOrbit
+        view.onZoom = onZoom
+        view.onDoubleClick = onDoubleClick
+        view.onDropURL = onDropURL
+        view.onDropImage = onDropImage
+    }
+
+    final class InteractionNSView: NSView {
+        var onDropTargetedChanged: ((Bool) -> Void)?
+        var onOrbit: ((Float, Float) -> Void)?
+        var onZoom: ((Float) -> Void)?
+        var onDoubleClick: (() -> Void)?
+        var onDropURL: ((URL) -> Void)?
+        var onDropImage: ((CGImage, String) -> Void)?
+
+        private var lastDragPoint: NSPoint?
+
+        override init(frame frameRect: NSRect) {
+            super.init(frame: frameRect)
+            registerForDraggedTypes([
+                .fileURL,
+                .png,
+                .tiff,
+                NSPasteboard.PasteboardType(UTType.image.identifier),
+                NSPasteboard.PasteboardType(UTType.jpeg.identifier),
+                NSPasteboard.PasteboardType("public.heic")
+            ])
+        }
+
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override var isOpaque: Bool { false }
+
+        // MARK: - Mouse / Trackpad Camera Controls
+
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 {
+                onDoubleClick?()
+                lastDragPoint = nil
+                return
+            }
+            lastDragPoint = convert(event.locationInWindow, from: nil)
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            let current = convert(event.locationInWindow, from: nil)
+            if let last = lastDragPoint {
+                let dx = Float(current.x - last.x)
+                // Flip dy because AppKit Y grows upward while intuitive drag-down tilts up
+                let dy = Float(-(current.y - last.y))
+                onOrbit?(dx, dy)
+            }
+            lastDragPoint = current
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            lastDragPoint = nil
+        }
+
+        override func scrollWheel(with event: NSEvent) {
+            let dy = event.scrollingDeltaY
+            guard abs(dy) > 0.05 else { return }
+            let sensitivity: CGFloat = event.hasPreciseScrollingDeltas ? 0.004 : 0.04
+            let factor = Float(max(0.85, min(1.18, 1.0 - dy * sensitivity)))
+            onZoom?(factor)
+        }
+
+        override func magnify(with event: NSEvent) {
+            let factor = Float(max(0.82, min(1.20, 1.0 - event.magnification)))
+            onZoom?(factor)
+        }
+
+        // MARK: - NSDraggingDestination (Finder, Desktop, Preview, Safari)
+
+        override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+            let valid = canAccept(pasteboard: sender.draggingPasteboard)
+            onDropTargetedChanged?(valid)
+            return valid ? .copy : []
+        }
+
+        override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+            return canAccept(pasteboard: sender.draggingPasteboard) ? .copy : []
+        }
+
+        override func draggingExited(_ sender: NSDraggingInfo?) {
+            onDropTargetedChanged?(false)
+        }
+
+        override func concludeDragOperation(_ sender: NSDraggingInfo?) {
+            onDropTargetedChanged?(false)
+        }
+
+        override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+            onDropTargetedChanged?(false)
+            let pb = sender.draggingPasteboard
+
+            // 1. Prefer real file URLs dragged from Finder / Desktop / Xcode
+            if let urls = pb.readObjects(
+                forClasses: [NSURL.self],
+                options: [.urlReadingFileURLsOnly: true]
+            ) as? [URL], let firstURL = urls.first {
+                onDropURL?(firstURL)
+                return true
+            }
+
+            // 2. Fallback for raw image data dragged from Safari, Preview, or Screenshots
+            if let nsImage = NSImage(pasteboard: pb),
+               let cgImage = nsImage.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                onDropImage?(cgImage, "Imagen arrastrada")
+                return true
+            }
+
+            return false
+        }
+
+        private func canAccept(pasteboard: NSPasteboard) -> Bool {
+            if let urls = pasteboard.readObjects(
+                forClasses: [NSURL.self],
+                options: [.urlReadingFileURLsOnly: true]
+            ) as? [URL], !urls.isEmpty {
+                return true
+            }
+            return NSImage.canInit(with: pasteboard)
+        }
+    }
+}

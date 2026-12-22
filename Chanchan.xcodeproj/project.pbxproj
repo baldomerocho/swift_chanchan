@@ -1,0 +1,411 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1602B0508CB5A3307F6FC07C /* StoreInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87626400267F8292DCED667 /* StoreInspectorView.swift */; };
+		220026A829D43F98A45D0316 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB306E16A2A34DC9200E25D8 /* ContentView.swift */; };
+		2259AC39A11814F5EB9816A5 /* ChanDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3347FC28FA0C03212A23B881 /* ChanDocument.swift */; };
+		2B007211E62B64F32FD49373 /* StudioLightingBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F606316478C9BEB957C51000 /* StudioLightingBuilder.swift */; };
+		30EE67F88FB9C0F0029AE8B3 /* CameraPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6986C5E566B2CF6746027F06 /* CameraPreset.swift */; };
+		32C31B2D6A8837725BEAFD78 /* DeviceMeshBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F3AFBF9CC60C93E3A936FC /* DeviceMeshBuilder.swift */; };
+		342504501DB50BB29DA1F1C3 /* ViewportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01D9AF5063FAC91E8826B88B /* ViewportView.swift */; };
+		3D0AE11D7D2DACD88E8682DA /* MockupSceneState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41F545F916F4AFBD1CB6FAD /* MockupSceneState.swift */; };
+		45D9E910E0356789D022FF40 /* TemplatesGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C00A96D6988F6D6BA793BF /* TemplatesGalleryView.swift */; };
+		4B381EB853C81EE5975A29F3 /* DeviceSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D4F5B87A2FBED2606741392 /* DeviceSpec.swift */; };
+		52BD3C853016BE02447F102E /* ChanchanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4D280D7CD2010C0BDDC635 /* ChanchanApp.swift */; };
+		5B0FCB117379AC8C34D99ACA /* StoreComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB4BFABED487BC6624EBDAE /* StoreComposerView.swift */; };
+		7799C65F3B86B0065358F511 /* StoreTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB22C1E98267DDB66D86A994 /* StoreTemplate.swift */; };
+		862090458FA93BDECD65C22C /* ScreenTextureProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22AEF2634311B42424F8704B /* ScreenTextureProvider.swift */; };
+		A3997FF0A55B1DDF5AD95128 /* ExportPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 804A97468D4E1E657AFF460D /* ExportPreset.swift */; };
+		A55AA7829C9FF32E2D15A615 /* StoreSlideCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3348D45B593217D1252FEA54 /* StoreSlideCompositor.swift */; };
+		ABD2DAF5D6BBCACEB49508FA /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E493333CB93A0F05A7A68F /* InspectorView.swift */; };
+		B766E0BBBD9F07E77D0A35FF /* OffscreenRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */; };
+		BD4F03B81A2E25C9913C799F /* StoreBatchExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665BD5DB73208C7AB3BB7673 /* StoreBatchExportSheet.swift */; };
+		C3820D6CE65F2B782B6AFBFE /* StoreProject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DFADED292D4DE4E2838A88 /* StoreProject.swift */; };
+		D8CEFBA1B366994735796DBD /* ExportSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4C7E082D68B2DAEBA4D280 /* ExportSheetView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		01D9AF5063FAC91E8826B88B /* ViewportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewportView.swift; sourceTree = "<group>"; };
+		09DFADED292D4DE4E2838A88 /* StoreProject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreProject.swift; sourceTree = "<group>"; };
+		0D4F5B87A2FBED2606741392 /* DeviceSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSpec.swift; sourceTree = "<group>"; };
+		17F3AFBF9CC60C93E3A936FC /* DeviceMeshBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceMeshBuilder.swift; sourceTree = "<group>"; };
+		22AEF2634311B42424F8704B /* ScreenTextureProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTextureProvider.swift; sourceTree = "<group>"; };
+		3347FC28FA0C03212A23B881 /* ChanDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChanDocument.swift; sourceTree = "<group>"; };
+		3348D45B593217D1252FEA54 /* StoreSlideCompositor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreSlideCompositor.swift; sourceTree = "<group>"; };
+		45C00A96D6988F6D6BA793BF /* TemplatesGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesGalleryView.swift; sourceTree = "<group>"; };
+		665BD5DB73208C7AB3BB7673 /* StoreBatchExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreBatchExportSheet.swift; sourceTree = "<group>"; };
+		6986C5E566B2CF6746027F06 /* CameraPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreset.swift; sourceTree = "<group>"; };
+		7713544FC751F9040581F4D0 /* Chanchan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chanchan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		804A97468D4E1E657AFF460D /* ExportPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportPreset.swift; sourceTree = "<group>"; };
+		9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffscreenRenderer.swift; sourceTree = "<group>"; };
+		A87626400267F8292DCED667 /* StoreInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreInspectorView.swift; sourceTree = "<group>"; };
+		BA4C7E082D68B2DAEBA4D280 /* ExportSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheetView.swift; sourceTree = "<group>"; };
+		BB22C1E98267DDB66D86A994 /* StoreTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTemplate.swift; sourceTree = "<group>"; };
+		C9E493333CB93A0F05A7A68F /* InspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorView.swift; sourceTree = "<group>"; };
+		D41F545F916F4AFBD1CB6FAD /* MockupSceneState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockupSceneState.swift; sourceTree = "<group>"; };
+		DB5841CE8C1D2D91E02A4B89 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		DBB4BFABED487BC6624EBDAE /* StoreComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreComposerView.swift; sourceTree = "<group>"; };
+		EB306E16A2A34DC9200E25D8 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		F606316478C9BEB957C51000 /* StudioLightingBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioLightingBuilder.swift; sourceTree = "<group>"; };
+		FC4D280D7CD2010C0BDDC635 /* ChanchanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChanchanApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		05945AD9935064DAED756B8D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7713544FC751F9040581F4D0 /* Chanchan.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		2ABA5DA42FFF159BB2B11783 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				EB306E16A2A34DC9200E25D8 /* ContentView.swift */,
+				BA4C7E082D68B2DAEBA4D280 /* ExportSheetView.swift */,
+				C9E493333CB93A0F05A7A68F /* InspectorView.swift */,
+				665BD5DB73208C7AB3BB7673 /* StoreBatchExportSheet.swift */,
+				DBB4BFABED487BC6624EBDAE /* StoreComposerView.swift */,
+				A87626400267F8292DCED667 /* StoreInspectorView.swift */,
+				45C00A96D6988F6D6BA793BF /* TemplatesGalleryView.swift */,
+				01D9AF5063FAC91E8826B88B /* ViewportView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		965C0F2902FFE1C4C921C86B /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				17F3AFBF9CC60C93E3A936FC /* DeviceMeshBuilder.swift */,
+				9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */,
+				22AEF2634311B42424F8704B /* ScreenTextureProvider.swift */,
+				3348D45B593217D1252FEA54 /* StoreSlideCompositor.swift */,
+				F606316478C9BEB957C51000 /* StudioLightingBuilder.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		B73D4FDE3D24A1E17AC0BF1A /* Chanchan */ = {
+			isa = PBXGroup;
+			children = (
+				BDB15644CCB2FD4C6B1152CB /* App */,
+				965C0F2902FFE1C4C921C86B /* Engine */,
+				DBF32C22822EDD8676E61E7A /* Models */,
+				2ABA5DA42FFF159BB2B11783 /* Views */,
+			);
+			path = Chanchan;
+			sourceTree = "<group>";
+		};
+		BDB15644CCB2FD4C6B1152CB /* App */ = {
+			isa = PBXGroup;
+			children = (
+				FC4D280D7CD2010C0BDDC635 /* ChanchanApp.swift */,
+				DB5841CE8C1D2D91E02A4B89 /* Info.plist */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		DBF32C22822EDD8676E61E7A /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				6986C5E566B2CF6746027F06 /* CameraPreset.swift */,
+				3347FC28FA0C03212A23B881 /* ChanDocument.swift */,
+				0D4F5B87A2FBED2606741392 /* DeviceSpec.swift */,
+				804A97468D4E1E657AFF460D /* ExportPreset.swift */,
+				D41F545F916F4AFBD1CB6FAD /* MockupSceneState.swift */,
+				09DFADED292D4DE4E2838A88 /* StoreProject.swift */,
+				BB22C1E98267DDB66D86A994 /* StoreTemplate.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		E098E6B5AAE6BEAC684515A6 = {
+			isa = PBXGroup;
+			children = (
+				B73D4FDE3D24A1E17AC0BF1A /* Chanchan */,
+				05945AD9935064DAED756B8D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B56776B2437F71ED5E644E25 /* Chanchan */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6C647570232EF6C07389CB49 /* Build configuration list for PBXNativeTarget "Chanchan" */;
+			buildPhases = (
+				347B9E328D8A416030E20A62 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Chanchan;
+			packageProductDependencies = (
+			);
+			productName = Chanchan;
+			productReference = 7713544FC751F9040581F4D0 /* Chanchan.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E07D8B6019FC299986775CFF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					B56776B2437F71ED5E644E25 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = A3416A13117B88B559F27D8A /* Build configuration list for PBXProject "Chanchan" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E098E6B5AAE6BEAC684515A6;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 05945AD9935064DAED756B8D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B56776B2437F71ED5E644E25 /* Chanchan */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		347B9E328D8A416030E20A62 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				30EE67F88FB9C0F0029AE8B3 /* CameraPreset.swift in Sources */,
+				2259AC39A11814F5EB9816A5 /* ChanDocument.swift in Sources */,
+				52BD3C853016BE02447F102E /* ChanchanApp.swift in Sources */,
+				220026A829D43F98A45D0316 /* ContentView.swift in Sources */,
+				32C31B2D6A8837725BEAFD78 /* DeviceMeshBuilder.swift in Sources */,
+				4B381EB853C81EE5975A29F3 /* DeviceSpec.swift in Sources */,
+				A3997FF0A55B1DDF5AD95128 /* ExportPreset.swift in Sources */,
+				D8CEFBA1B366994735796DBD /* ExportSheetView.swift in Sources */,
+				ABD2DAF5D6BBCACEB49508FA /* InspectorView.swift in Sources */,
+				3D0AE11D7D2DACD88E8682DA /* MockupSceneState.swift in Sources */,
+				B766E0BBBD9F07E77D0A35FF /* OffscreenRenderer.swift in Sources */,
+				862090458FA93BDECD65C22C /* ScreenTextureProvider.swift in Sources */,
+				BD4F03B81A2E25C9913C799F /* StoreBatchExportSheet.swift in Sources */,
+				5B0FCB117379AC8C34D99ACA /* StoreComposerView.swift in Sources */,
+				1602B0508CB5A3307F6FC07C /* StoreInspectorView.swift in Sources */,
+				C3820D6CE65F2B782B6AFBFE /* StoreProject.swift in Sources */,
+				A55AA7829C9FF32E2D15A615 /* StoreSlideCompositor.swift in Sources */,
+				7799C65F3B86B0065358F511 /* StoreTemplate.swift in Sources */,
+				2B007211E62B64F32FD49373 /* StudioLightingBuilder.swift in Sources */,
+				45D9E910E0356789D022FF40 /* TemplatesGalleryView.swift in Sources */,
+				342504501DB50BB29DA1F1C3 /* ViewportView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		3C33575DF8D4354070A06A8B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Chanchan/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.chanchan.mockupstudio;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		5BBD2B5934131D748D793082 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Chanchan/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.chanchan.mockupstudio;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		B0493D3DD8A75F0CA0679312 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = Chanchan;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		C3E459B7532A031B3037F6A0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = Chanchan;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6C647570232EF6C07389CB49 /* Build configuration list for PBXNativeTarget "Chanchan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3C33575DF8D4354070A06A8B /* Debug */,
+				5BBD2B5934131D748D793082 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A3416A13117B88B559F27D8A /* Build configuration list for PBXProject "Chanchan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C3E459B7532A031B3037F6A0 /* Debug */,
+				B0493D3DD8A75F0CA0679312 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E07D8B6019FC299986775CFF /* Project object */;
+}
