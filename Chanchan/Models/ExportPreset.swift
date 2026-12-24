@@ -192,6 +192,88 @@ enum StudioLightingPreset: String, CaseIterable, Identifiable, Codable, Sendable
     }
 }
 
+enum StudioStagePreset: String, CaseIterable, Identifiable, Codable, Sendable {
+    case none
+    case greekColumn
+    case stoneBlock
+    case ovalCyclorama
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: return "Ninguno"
+        case .greekColumn: return "Columna Griega"
+        case .stoneBlock: return "Bloque de Piedra"
+        case .ovalCyclorama: return "Sinfín Ovalado"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .none: return "square.dashed"
+        case .greekColumn: return "building.columns"
+        case .stoneBlock: return "cube.fill"
+        case .ovalCyclorama: return "oval.inset.filled"
+        }
+    }
+}
+
+enum StudioStoneMaterial: String, CaseIterable, Identifiable, Codable, Sendable {
+    case jadeMaya
+    case chineseJade
+    case onyxGold
+    case carraraMarble
+    case neroMarquina
+    case travertine
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .jadeMaya: return "Jade Maya"
+        case .chineseJade: return "Jade Chino"
+        case .onyxGold: return "Ónix & Oro"
+        case .carraraMarble: return "Mármol Carrara"
+        case .neroMarquina: return "Nero Marquina"
+        case .travertine: return "Travertino"
+        }
+    }
+
+    var backgroundStyle: ViewportBackgroundStyle {
+        switch self {
+        case .jadeMaya: return .stoneJadeMaya
+        case .chineseJade: return .stoneChineseJade
+        case .onyxGold: return .stoneOnyxGold
+        case .carraraMarble: return .stoneCarraraMarble
+        case .neroMarquina: return .stoneNeroMarquina
+        case .travertine: return .stoneTravertine
+        }
+    }
+
+    var pbrRoughness: Float {
+        switch self {
+        case .onyxGold: return 0.14
+        case .neroMarquina: return 0.18
+        case .jadeMaya: return 0.22
+        case .chineseJade: return 0.26
+        case .carraraMarble: return 0.28
+        case .travertine: return 0.56
+        }
+    }
+
+    var clearcoatIntensity: Float {
+        switch self {
+        case .onyxGold: return 0.75
+        case .neroMarquina: return 0.55
+        case .jadeMaya: return 0.65
+        case .chineseJade: return 0.45
+        case .carraraMarble: return 0.35
+        case .travertine: return 0.08
+        }
+    }
+}
+
 enum ScreenContentMode: String, CaseIterable, Identifiable, Codable, Sendable {
     case fill
     case fit

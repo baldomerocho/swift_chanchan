@@ -50,6 +50,9 @@ struct ChanProjectManifest: Codable, Sendable {
         var showShadow: Bool
         var screenContentMode: ScreenContentMode
         var viewportBackground: ViewportBackgroundStyle
+        var stagePreset: StudioStagePreset?
+        var stageMaterial: StudioStoneMaterial?
+        var stageReflectionEnabled: Bool?
         var exportPreset: ExportResolutionPreset
         var screenAssetFilename: String?
         var screenImageName: String
@@ -196,6 +199,9 @@ enum ChanProjectIO {
             showShadow: sceneState.showShadow,
             screenContentMode: sceneState.screenContentMode,
             viewportBackground: sceneState.viewportBackground,
+            stagePreset: sceneState.stagePreset,
+            stageMaterial: sceneState.stageMaterial,
+            stageReflectionEnabled: sceneState.stageReflectionEnabled,
             exportPreset: sceneState.exportPreset,
             screenAssetFilename: mockupScreenFile,
             screenImageName: sceneState.screenImageName,
@@ -371,6 +377,9 @@ enum ChanProjectIO {
         sceneState.showShadow = m.showShadow
         sceneState.screenContentMode = m.screenContentMode
         sceneState.viewportBackground = m.viewportBackground
+        sceneState.stagePreset = m.stagePreset ?? .none
+        sceneState.stageMaterial = m.stageMaterial ?? .carraraMarble
+        sceneState.stageReflectionEnabled = m.stageReflectionEnabled ?? true
         sceneState.exportPreset = m.exportPreset
         sceneState.screenImageName = m.screenImageName
         sceneState.screenImage = loadAsset(m.screenAssetFilename) ?? ScreenTextureProvider.makeSampleScreenImage(for: mDevice)
@@ -396,6 +405,7 @@ enum ChanProjectIO {
         sceneState.geometryRevision += 1
         sceneState.materialRevision += 1
         sceneState.lightingRevision += 1
+        sceneState.stageRevision += 1
 
         // 2. Restore Store Project state
         let sp = manifest.storeProject

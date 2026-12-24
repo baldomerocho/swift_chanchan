@@ -160,6 +160,8 @@ final class ChanchanMCPServer {
         let deviceIds = DeviceSpec.catalog.map(\.id)
         let formats = ExportImageFormat.allCases.map(\.rawValue)
         let backgrounds = ViewportBackgroundStyle.allCases.map(\.rawValue)
+        let stagePresets = StudioStagePreset.allCases.map(\.rawValue)
+        let stageMaterials = StudioStoneMaterial.allCases.map(\.rawValue)
         let cameraPresets = CameraPreset.allCases.map(\.rawValue)
         let lightingPresets = StudioLightingPreset.allCases.map(\.rawValue)
         let exportPresets = ExportResolutionPreset.allCases.map(\.rawValue)
@@ -301,6 +303,9 @@ final class ChanchanMCPServer {
                     "showShadow": prop("boolean", "Mostrar sombra de contacto."),
                     "screenContentMode": enumProp(["fill", "fit"], "Ajuste de la captura en pantalla."),
                     "background": enumProp(backgrounds, "Fondo del lienzo."),
+                    "stagePreset": enumProp(stagePresets, "Escenario 3D arquitectónico (none, greekColumn, stoneBlock, ovalCyclorama)."),
+                    "stageMaterial": enumProp(stageMaterials, "Piedra PBR del escenario 3D (jadeMaya, chineseJade, onyxGold, carraraMarble, neroMarquina, travertine)."),
+                    "stageReflectionEnabled": prop("boolean", "Activar reflejo sutil simulado del dispositivo sobre la piedra pulida."),
                     "exportPreset": enumProp(exportPresets, "Preset de resolución de salida."),
                     "animationPreset": enumProp(animationPresets, "Preset de movimiento 3D predefinido."),
                     "startPose": poseObjectSchema,
@@ -345,6 +350,9 @@ final class ChanchanMCPServer {
                     "glassReflectionStrength": prop("number", "Intensidad de reflejo (0–1)."),
                     "showShadow": prop("boolean", "Sombra de contacto."),
                     "background": enumProp(backgrounds, "Fondo (transparent, studioDark, studioLight, gradientIndigo, gradientSunset, stoneJadeMaya, stoneChineseJade, stoneOnyxGold, stoneCarraraMarble, stoneNeroMarquina, stoneTravertine, customSolid, customGradient, customImage)."),
+                    "stagePreset": enumProp(stagePresets, "Escenario 3D arquitectónico (none, greekColumn, stoneBlock, ovalCyclorama)."),
+                    "stageMaterial": enumProp(stageMaterials, "Piedra PBR del escenario 3D (jadeMaya, chineseJade, onyxGold, carraraMarble, neroMarquina, travertine)."),
+                    "stageReflectionEnabled": prop("boolean", "Activar reflejo sutil simulado del dispositivo sobre la piedra pulida."),
                     "customBgColor1": prop("string", "Color hex #RRGGBB para customSolid o inicio de customGradient."),
                     "customBgColor2": prop("string", "Color hex #RRGGBB para fin de customGradient."),
                     "customBgAngle": prop("number", "Ángulo en grados para customGradient (0–360)."),
@@ -387,6 +395,9 @@ final class ChanchanMCPServer {
                     "width": prop("integer", "Ancho exacto en píxeles (sobrescribe resolution)."),
                     "height": prop("integer", "Alto exacto en píxeles (sobrescribe resolution)."),
                     "background": enumProp(backgrounds, "Fondo del video (usa transparent con proRes4444Alpha)."),
+                    "stagePreset": enumProp(stagePresets, "Escenario 3D arquitectónico (none, greekColumn, stoneBlock, ovalCyclorama)."),
+                    "stageMaterial": enumProp(stageMaterials, "Piedra PBR del escenario 3D (jadeMaya, chineseJade, onyxGold, carraraMarble, neroMarquina, travertine)."),
+                    "stageReflectionEnabled": prop("boolean", "Activar reflejo sutil simulado del dispositivo sobre la piedra pulida."),
                     "customBgColor1": prop("string", "Color hex #RRGGBB para fondo personalizado."),
                     "customBgColor2": prop("string", "Segundo color hex #RRGGBB para degradado personalizado."),
                     "customBgAngle": prop("number", "Ángulo en grados del degradado personalizado."),

@@ -35,6 +35,9 @@ final class MockupSceneState {
     var showShadow: Bool = true
     var screenContentMode: ScreenContentMode = .fill
     var viewportBackground: ViewportBackgroundStyle = .stoneJadeMaya
+    var stagePreset: StudioStagePreset = .none
+    var stageMaterial: StudioStoneMaterial = .carraraMarble
+    var stageReflectionEnabled: Bool = true
     var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
     var backgroundImage: CGImage? = nil
     var backgroundImageName: String = "Sin imagen"
@@ -57,6 +60,8 @@ final class MockupSceneState {
     var materialRevision: Int = 0
     /// Incremented whenever lighting changes.
     var lightingRevision: Int = 0
+    /// Incremented whenever the 3D stone stage preset or material changes.
+    var stageRevision: Int = 0
 
     // UI action flags
     var showExportSheet: Bool = false
@@ -80,6 +85,9 @@ final class MockupSceneState {
         let lightIntensity: Float
         let environmentRotation: Float
         let viewportBackground: ViewportBackgroundStyle
+        let stagePreset: StudioStagePreset
+        let stageMaterial: StudioStoneMaterial
+        let stageReflectionEnabled: Bool
         let customBackground: CustomBackgroundConfig
         let animation: MockupAnimationConfig
         let textOverlay: VideoTextOverlayConfig
@@ -102,6 +110,9 @@ final class MockupSceneState {
             lightIntensity: lightIntensity,
             environmentRotation: environmentRotation,
             viewportBackground: viewportBackground,
+            stagePreset: stagePreset,
+            stageMaterial: stageMaterial,
+            stageReflectionEnabled: stageReflectionEnabled,
             customBackground: customBackground,
             animation: animation,
             textOverlay: textOverlay
@@ -117,6 +128,7 @@ final class MockupSceneState {
     private func applySnapshot(_ s: UndoSnapshot) {
         let geoChanged = (sceneComposition != s.composition || selectedDevice.id != s.device.id || secondaryDevice.id != s.secondaryDevice.id)
         let lightChanged = (lightingPreset != s.lightingPreset || lightIntensity != s.lightIntensity)
+        let stageChanged = (stagePreset != s.stagePreset || stageMaterial != s.stageMaterial || stageReflectionEnabled != s.stageReflectionEnabled)
         sceneComposition = s.composition
         selectedDevice = s.device
         selectedFinish = s.finish
@@ -128,11 +140,15 @@ final class MockupSceneState {
         lightIntensity = s.lightIntensity
         environmentRotation = s.environmentRotation
         viewportBackground = s.viewportBackground
+        stagePreset = s.stagePreset
+        stageMaterial = s.stageMaterial
+        stageReflectionEnabled = s.stageReflectionEnabled
         customBackground = s.customBackground
         animation = s.animation
         textOverlay = s.textOverlay
         if geoChanged { geometryRevision += 1 }
         if lightChanged { lightingRevision += 1 }
+        if stageChanged { stageRevision += 1 }
         materialRevision += 1
     }
 
@@ -336,6 +352,25 @@ final class MockupSceneState {
         recordUndoSnapshot()
         lightingPreset = preset
         lightingRevision += 1
+    }
+
+    func selectStage(_ preset: StudioStagePreset) {
+        recordUndoSnapshot()
+        stagePreset = preset
+        stageRevision += 1
+    }
+
+    func selectStageMaterial(_ material: StudioStoneMaterial) {
+        recordUndoSnapshot()
+        stageMaterial = material
+        stageRevision += 1
+    }
+
+    func setStageReflectionEnabled(_ enabled: Bool) {
+        guard stageReflectionEnabled != enabled else { return }
+        recordUndoSnapshot()
+        stageReflectionEnabled = enabled
+        stageRevision += 1
     }
 
     // MARK: - 3D Animation Controls

@@ -38,6 +38,7 @@
 		5ED405F803C4E4144D25D35D /* CaptureCollectorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A1E3E0A21F712375CBE9EA /* CaptureCollectorState.swift */; };
 		67B13B13D97A9C705DBE1F8E /* AnimationSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2594BF870103B4444B095F7C /* AnimationSpec.swift */; };
 		6DC0F58157C08638211976E3 /* stone_jade_maya.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 51A49CF80632193DE910EB6A /* stone_jade_maya.jpg */; };
+		6DF683C5C28706844DA9C2DC /* StudioStageBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C899DF161D52CAF221965CEE /* StudioStageBuilder.swift */; };
 		7799C65F3B86B0065358F511 /* StoreTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB22C1E98267DDB66D86A994 /* StoreTemplate.swift */; };
 		7AD476F29A2F1FE4C2FFFD2A /* DeviceMeshBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F3AFBF9CC60C93E3A936FC /* DeviceMeshBuilder.swift */; };
 		8048CD476A65D410D8E2ADCE /* OffscreenRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */; };
@@ -55,6 +56,7 @@
 		AE8F0B117B40620D368B1BCD /* VideoOverlayCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458D94971403C9B3479E7597 /* VideoOverlayCompositor.swift */; };
 		B766E0BBBD9F07E77D0A35FF /* OffscreenRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */; };
 		BD4F03B81A2E25C9913C799F /* StoreBatchExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665BD5DB73208C7AB3BB7673 /* StoreBatchExportSheet.swift */; };
+		C26B152B8B7D93D5A5872118 /* StudioStageBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C899DF161D52CAF221965CEE /* StudioStageBuilder.swift */; };
 		C3820D6CE65F2B782B6AFBFE /* StoreProject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DFADED292D4DE4E2838A88 /* StoreProject.swift */; };
 		C5A4E51BC70A1C5BA0DA4F14 /* VideoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 166EA01B723BAB57C9E16C23 /* VideoExporter.swift */; };
 		C709CE38331236700A74D0B6 /* DeviceCaptureBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D60C66B9337EFA4D6C8120 /* DeviceCaptureBridge.swift */; };
@@ -113,6 +115,7 @@
 		BB22C1E98267DDB66D86A994 /* StoreTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTemplate.swift; sourceTree = "<group>"; };
 		BC58D4CDA66F66F7F406C66C /* BackgroundRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRenderer.swift; sourceTree = "<group>"; };
 		C46709CB9E560ECCC9C98275 /* chanchan-cli */ = {isa = PBXFileReference; includeInIndex = 0; path = "chanchan-cli"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C899DF161D52CAF221965CEE /* StudioStageBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioStageBuilder.swift; sourceTree = "<group>"; };
 		C9E493333CB93A0F05A7A68F /* InspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorView.swift; sourceTree = "<group>"; };
 		D41F545F916F4AFBD1CB6FAD /* MockupSceneState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockupSceneState.swift; sourceTree = "<group>"; };
 		DB5841CE8C1D2D91E02A4B89 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -185,6 +188,7 @@
 				22AEF2634311B42424F8704B /* ScreenTextureProvider.swift */,
 				3348D45B593217D1252FEA54 /* StoreSlideCompositor.swift */,
 				F606316478C9BEB957C51000 /* StudioLightingBuilder.swift */,
+				C899DF161D52CAF221965CEE /* StudioStageBuilder.swift */,
 				166EA01B723BAB57C9E16C23 /* VideoExporter.swift */,
 				458D94971403C9B3479E7597 /* VideoOverlayCompositor.swift */,
 			);
@@ -373,6 +377,7 @@
 				A55AA7829C9FF32E2D15A615 /* StoreSlideCompositor.swift in Sources */,
 				7799C65F3B86B0065358F511 /* StoreTemplate.swift in Sources */,
 				2B007211E62B64F32FD49373 /* StudioLightingBuilder.swift in Sources */,
+				C26B152B8B7D93D5A5872118 /* StudioStageBuilder.swift in Sources */,
 				45D9E910E0356789D022FF40 /* TemplatesGalleryView.swift in Sources */,
 				09D93D48BE8636023941B9AB /* VideoExportSheetView.swift in Sources */,
 				AAB97274B6BEC585723A3B64 /* VideoExporter.swift in Sources */,
@@ -407,6 +412,7 @@
 				26A7CD906C7E8A1378B78288 /* StoreSlideCompositor.swift in Sources */,
 				CE513A2521DDE75217F66C57 /* StoreTemplate.swift in Sources */,
 				595A551DD41744689BBEFCC1 /* StudioLightingBuilder.swift in Sources */,
+				6DF683C5C28706844DA9C2DC /* StudioStageBuilder.swift in Sources */,
 				C5A4E51BC70A1C5BA0DA4F14 /* VideoExporter.swift in Sources */,
 				AE8F0B117B40620D368B1BCD /* VideoOverlayCompositor.swift in Sources */,
 				4F6226F074A2CC28A009E229 /* VideoOverlaySpec.swift in Sources */,

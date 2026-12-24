@@ -332,6 +332,9 @@ final class ChanchanToolEngine {
             "lightingPreset": ctx.scene.lightingPreset.rawValue,
             "environmentRotation": ctx.scene.environmentRotation,
             "viewportBackground": ctx.scene.viewportBackground.rawValue,
+            "stagePreset": ctx.scene.stagePreset.rawValue,
+            "stageMaterial": ctx.scene.stageMaterial.rawValue,
+            "stageReflectionEnabled": ctx.scene.stageReflectionEnabled,
             "exportPreset": ctx.scene.exportPreset.rawValue,
             "screenImageName": ctx.scene.screenImageName,
             "animation": animationDict(ctx.scene.animation),
@@ -448,6 +451,9 @@ final class ChanchanToolEngine {
             background: background,
             customBackground: scene.customBackground,
             backgroundImage: scene.backgroundImage,
+            stagePreset: scene.stagePreset,
+            stageMaterial: scene.stageMaterial,
+            stageReflectionEnabled: scene.stageReflectionEnabled,
             animation: scene.animation,
             textOverlay: scene.textOverlay,
             codec: codec,
@@ -574,6 +580,21 @@ final class ChanchanToolEngine {
         }
         if let bg = parseBackground(stringArg(args, "background")) {
             scene.viewportBackground = bg
+        }
+        if let stageStr = stringArg(args, "stagePreset") {
+            guard let sp = StudioStagePreset(rawValue: stageStr) else {
+                throw CLIToolError.invalidParameter("stagePreset", "Opciones: \(StudioStagePreset.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            scene.selectStage(sp)
+        }
+        if let matStr = stringArg(args, "stageMaterial") {
+            guard let sm = StudioStoneMaterial(rawValue: matStr) else {
+                throw CLIToolError.invalidParameter("stageMaterial", "Opciones: \(StudioStoneMaterial.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            scene.selectStageMaterial(sm)
+        }
+        if let stageRef = boolArg(args, "stageReflectionEnabled") {
+            scene.setStageReflectionEnabled(stageRef)
         }
         if let hex1 = stringArg(args, "customBgColor1"), let c1 = parseHexColor(hex1) {
             scene.customBackground.color1 = c1

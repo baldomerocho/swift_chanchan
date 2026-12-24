@@ -48,6 +48,9 @@ final class OffscreenRenderer {
         var secondaryScreenImage: CGImage? = nil
         var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
         var backgroundImage: CGImage? = nil
+        var stagePreset: StudioStagePreset = .none
+        var stageMaterial: StudioStoneMaterial = .carraraMarble
+        var stageReflectionEnabled: Bool = true
     }
 
     func renderImage(
@@ -56,6 +59,9 @@ final class OffscreenRenderer {
         height: Int,
         background: ViewportBackgroundStyle
     ) async throws -> CGImage {
+        let effectiveStage: StudioStagePreset = (background.isTransparent && state.stagePreset == .ovalCyclorama)
+            ? .none
+            : state.stagePreset
         let params = DeviceRenderParams(
             deviceSpec: state.selectedDevice,
             finish: state.selectedFinish,
@@ -74,7 +80,10 @@ final class OffscreenRenderer {
             secondaryFinish: state.secondaryFinish,
             secondaryScreenImage: state.secondaryScreenImage,
             customBackground: state.customBackground,
-            backgroundImage: state.backgroundImage
+            backgroundImage: state.backgroundImage,
+            stagePreset: effectiveStage,
+            stageMaterial: state.stageMaterial,
+            stageReflectionEnabled: state.stageReflectionEnabled
         )
         let rendered3D = try await renderTransparentDevice(params: params, width: width, height: height)
         let baseImage: CGImage
@@ -162,6 +171,20 @@ final class OffscreenRenderer {
         deviceContainer.orientation = params.cameraPose.deviceRollQuaternion
         root.addChild(deviceContainer)
 
+        let stageContainer = Entity()
+        if params.stagePreset != .none {
+            let stage = await StudioStageBuilder.buildStage(
+                preset: params.stagePreset,
+                material: params.stageMaterial,
+                device: params.deviceSpec,
+                composition: params.composition,
+                screenImage: params.screenImage,
+                floorReflectionEnabled: params.stageReflectionEnabled
+            )
+            stageContainer.addChild(stage)
+            root.addChild(stageContainer)
+        }
+
         if params.showShadow {
             let shadowTex = try? await ScreenTextureProvider.makeContactShadowTexture()
             let shadow = StudioLightingBuilder.buildContactShadow(
@@ -181,11 +204,15 @@ final class OffscreenRenderer {
             )
             root.addChild(iblEntity)
             StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
+            if params.stagePreset != .none {
+                StudioLightingBuilder.bindIBLReceiver(on: stageContainer, lightEntity: iblEntity)
+            }
         }
 
         let lights = StudioLightingBuilder.buildLightRig(
             preset: params.lightingPreset,
-            intensityMultiplier: params.lightIntensity
+            intensityMultiplier: params.lightIntensity,
+            castsShadows: params.stagePreset != .none && params.showShadow
         )
         StudioLightingBuilder.updateIBLRotation(params.environmentRotation, on: lights)
         root.addChild(lights)

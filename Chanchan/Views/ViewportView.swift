@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 final class ViewportSceneController {
     let root = Entity()
     let deviceContainer = Entity()
+    let stageContainer = Entity()
     let lightContainer = Entity()
     let iblContainer = Entity()
     let shadowContainer = Entity()
@@ -16,6 +17,11 @@ final class ViewportSceneController {
     var appliedGeometryRevision = -1
     var appliedMaterialRevision = -1
     var appliedLightingRevision = -1
+    var appliedStageRevision = -1
+    var appliedStagePreset: StudioStagePreset = .none
+    var appliedStageMaterial: StudioStoneMaterial = .carraraMarble
+    var appliedStageReflection = true
+    var appliedCastsShadows = false
     var appliedShadowVisible = false
     var cachedShadowTexture: TextureResource?
     var activeIBLEntity: Entity?
@@ -76,10 +82,12 @@ final class ViewportSceneController {
         isInitialized = true
         root.name = "chanchan_viewport_root"
         deviceContainer.name = "chanchan_device_container"
+        stageContainer.name = "chanchan_stage_container"
         lightContainer.name = "chanchan_light_container"
         iblContainer.name = "chanchan_ibl_container"
         shadowContainer.name = "chanchan_shadow_container"
 
+        root.addChild(stageContainer)
         root.addChild(deviceContainer)
         root.addChild(shadowContainer)
         root.addChild(lightContainer)
@@ -104,12 +112,15 @@ final class ViewportSceneController {
         }
 
         // 1. Lighting + Studio IBL rebuild if needed (exact same IBL as OffscreenRenderer!)
-        if appliedLightingRevision != state.lightingRevision {
+        let wantsCastShadows = state.stagePreset != .none && state.showShadow
+        if appliedLightingRevision != state.lightingRevision || appliedCastsShadows != wantsCastShadows {
             appliedLightingRevision = state.lightingRevision
+            appliedCastsShadows = wantsCastShadows
             lightContainer.children.removeAll()
             let rig = StudioLightingBuilder.buildLightRig(
                 preset: state.lightingPreset,
-                intensityMultiplier: state.lightIntensity
+                intensityMultiplier: state.lightIntensity,
+                castsShadows: wantsCastShadows
             )
             lightContainer.addChild(rig)
 
@@ -123,6 +134,7 @@ final class ViewportSceneController {
                 iblContainer.addChild(iblEntity)
                 activeIBLEntity = iblEntity
                 StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
+                StudioLightingBuilder.bindIBLReceiver(on: stageContainer, lightEntity: iblEntity)
             }
         }
 
@@ -199,6 +211,34 @@ final class ViewportSceneController {
         // 3. Shadow toggle sync
         if appliedShadowVisible != state.showShadow {
             rebuildShadow(state: state)
+        }
+
+        // 4. 3D architectural stone stage sync
+        if appliedStageRevision != state.stageRevision
+            || appliedStagePreset != state.stagePreset
+            || appliedStageMaterial != state.stageMaterial
+            || appliedStageReflection != state.stageReflectionEnabled
+            || needsGeometry
+            || (needsMaterial && state.stagePreset != .none && state.stageReflectionEnabled) {
+            appliedStageRevision = state.stageRevision
+            appliedStagePreset = state.stagePreset
+            appliedStageMaterial = state.stageMaterial
+            appliedStageReflection = state.stageReflectionEnabled
+            stageContainer.children.removeAll()
+            if state.stagePreset != .none {
+                let stage = await StudioStageBuilder.buildStage(
+                    preset: state.stagePreset,
+                    material: state.stageMaterial,
+                    device: state.selectedDevice,
+                    composition: state.sceneComposition,
+                    screenImage: state.screenImage,
+                    floorReflectionEnabled: state.stageReflectionEnabled
+                )
+                stageContainer.addChild(stage)
+                if let iblEntity = activeIBLEntity {
+                    StudioLightingBuilder.bindIBLReceiver(on: stageContainer, lightEntity: iblEntity)
+                }
+            }
         }
     }
 
@@ -385,7 +425,7 @@ struct ViewportView: View {
     }
 
     private var syncTriggerKey: String {
-        "\(state.geometryRevision)-\(state.materialRevision)-\(state.lightingRevision)-\(state.showShadow)-\(state.lightIntensity)-\(state.glassReflectionEnabled)-\(state.glassReflectionStrength)-\(state.screenContentMode.rawValue)"
+        "\(state.geometryRevision)-\(state.materialRevision)-\(state.lightingRevision)-\(state.stageRevision)-\(state.stagePreset.rawValue)-\(state.stageMaterial.rawValue)-\(state.stageReflectionEnabled)-\(state.showShadow)-\(state.lightIntensity)-\(state.glassReflectionEnabled)-\(state.glassReflectionStrength)-\(state.screenContentMode.rawValue)"
     }
 
     private func handleDroppedURL(_ url: URL) {

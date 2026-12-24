@@ -292,9 +292,12 @@ enum StudioLightingBuilder {
 
     /// Light indirect-only rim accent rig. All primary glass & metallic reflections are driven by the
     /// 32-bit float HDRI studio diffusers so reflections glide smoothly without pinpoint glare hotspots.
+    /// When `castsShadows` is true (used with 3D architectural stone stages), adds a soft overhead
+    /// shadow-casting key light so the device projects real dynamic shadows across the stone grain.
     static func buildLightRig(
         preset: StudioLightingPreset,
-        intensityMultiplier: Float
+        intensityMultiplier: Float,
+        castsShadows: Bool = false
     ) -> Entity {
         let rig = Entity()
         rig.name = lightRigName
@@ -379,6 +382,21 @@ enum StudioLightingBuilder {
                 intensity: 190 * scale,
                 position: [-0.72, 0.65, -0.28]
             ))
+        }
+
+        if castsShadows {
+            let shadowKey = makeDirectionalLight(
+                name: "stage_shadow_caster",
+                color: NSColor(srgbRed: 1.0, green: 0.99, blue: 0.97, alpha: 1),
+                intensity: 260 * scale,
+                position: [-0.42, 0.92, 0.42]
+            )
+            let shadow = DirectionalLightComponent.Shadow(
+                maximumDistance: 1.6,
+                depthBias: 1.5
+            )
+            shadowKey.components.set(shadow)
+            rig.addChild(shadowKey)
         }
 
         return rig

@@ -54,6 +54,9 @@ final class VideoExporter {
         let background: ViewportBackgroundStyle
         var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
         var backgroundImage: CGImage? = nil
+        var stagePreset: StudioStagePreset = .none
+        var stageMaterial: StudioStoneMaterial = .carraraMarble
+        var stageReflectionEnabled: Bool = true
         let animation: MockupAnimationConfig
         var textOverlay: VideoTextOverlayConfig? = nil
         let codec: VideoExportCodec
@@ -157,6 +160,22 @@ final class VideoExporter {
         deviceContainer.addChild(deviceEntity)
         root.addChild(deviceContainer)
 
+        let useAlphaBackground = request.codec.supportsAlpha && request.background.isTransparent
+        let stageContainer = Entity()
+        let shouldBuildStage = request.stagePreset != .none && !(useAlphaBackground && request.stagePreset == .ovalCyclorama)
+        if shouldBuildStage {
+            let stage = await StudioStageBuilder.buildStage(
+                preset: request.stagePreset,
+                material: request.stageMaterial,
+                device: request.deviceSpec,
+                composition: request.composition,
+                screenImage: request.screenImage,
+                floorReflectionEnabled: request.stageReflectionEnabled
+            )
+            stageContainer.addChild(stage)
+            root.addChild(stageContainer)
+        }
+
         if request.showShadow {
             let shadowTex = try? await ScreenTextureProvider.makeContactShadowTexture()
             let shadow = StudioLightingBuilder.buildContactShadow(
@@ -175,11 +194,15 @@ final class VideoExporter {
             )
             root.addChild(iblEntity)
             StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
+            if shouldBuildStage {
+                StudioLightingBuilder.bindIBLReceiver(on: stageContainer, lightEntity: iblEntity)
+            }
         }
 
         let lights = StudioLightingBuilder.buildLightRig(
             preset: request.lightingPreset,
-            intensityMultiplier: request.lightIntensity
+            intensityMultiplier: request.lightIntensity,
+            castsShadows: shouldBuildStage && request.showShadow
         )
         StudioLightingBuilder.updateIBLRotation(request.environmentRotation, on: lights)
         root.addChild(lights)
@@ -211,7 +234,6 @@ final class VideoExporter {
         let cameraOutput = try RealityRenderer.CameraOutput(outputDesc)
 
         // 4. Pre-render background CGImage once if opaque/non-transparent
-        let useAlphaBackground = request.codec.supportsAlpha && request.background.isTransparent
         let effectiveBg: ViewportBackgroundStyle = (request.background.isTransparent && !request.codec.supportsAlpha)
             ? .studioDark
             : request.background

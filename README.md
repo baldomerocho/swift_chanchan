@@ -19,7 +19,11 @@ An open-source, native macOS **alternative to Rotato and AppMockUp Studio**, bui
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero-demo.gif" alt="Chanchan animated 3D mockup GIF on Mayan Jade stone" width="600" />
+  <img src="docs/assets/stage-greek-column.png" alt="Chanchan iPhone 16 Pro on a 3D procedural fluted Carrara marble Greek column" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero-demo.gif" alt="Chanchan animated 3D mockup GIF orbiting a fluted Greek marble column over Mayan Jade" width="600" />
 </p>
 
 ---
@@ -89,6 +93,7 @@ Native Swift binary sharing Chanchan's core engine, exposing **15 JSON-RPC 2.0 M
 - **Classic NLE-style docked timeline** (`VideoTimelineDockView`): transport controls, time ruler (`0.5s` ticks), draggable playhead, and 3 visual tracks (*3D Camera* with draggable keyframe diamonds, *Titles* clip with trim/slide handles, and *Screen Media*).
 - **Custom 3D backgrounds**: free solid color, angled 2-color gradient, and custom image with optional Gaussian blur — synced 1:1 across viewport, PNG, video, and GIF exports.
 - **6 luxury stone & mineral studio backgrounds** (`stoneJadeMaya`, `stoneChineseJade`, `stoneOnyxGold`, `stoneCarraraMarble`, `stoneNeroMarquina`, `stoneTravertine`): *Mayan Jade*, *Chinese Celadon Jade*, *Black Onyx & Gold*, *Carrara Marble*, *Nero Marquina*, and *Roman Travertine*, with optional bokeh blur across the app, CLI, and MCP.
+- **3 procedural 3D architectural stone stages** (`greekColumn`, `stoneBlock`, `ovalCyclorama`): a fluted **Greek Doric Column** (abacus, curved echinus, astragal collar, and 20 concave flutes), a minimalist beveled **Stone Block**, and a seamless 360° **Oval Curved Cyclorama** — all accepting any of the 6 PBR stone materials, with real dynamic cast shadows (`DirectionalLightComponent.Shadow`) and subtle simulated glossy floor reflections (`stageReflectionEnabled`).
 - **Animated GIF export** (`animatedGIF`) ready for GitHub READMEs, Notion, X, and Product Hunt.
 - **5 official Store templates** (all defaulting to fast 2D vector frames): *Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo*, and *iPad & Mac Pro*.
 

@@ -595,6 +595,86 @@ struct InspectorView: View {
                 }
             }
 
+            studioCard(title: "Escenario 3D", systemImage: "building.columns") {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                    ForEach(StudioStagePreset.allCases) { stage in
+                        let selected = state.stagePreset == stage
+                        Button {
+                            state.selectStage(stage)
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: stage.symbolName)
+                                    .font(.caption2)
+                                Text(stage.title)
+                                    .font(.caption.weight(.medium))
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(
+                                selected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.04),
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(selected ? Color.accentColor.opacity(0.6) : .clear, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if state.stagePreset != .none {
+                    Text("Piedra del escenario")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 4)
+
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 8) {
+                        ForEach(StudioStoneMaterial.allCases) { stone in
+                            let selected = state.stageMaterial == stone
+                            Button {
+                                state.selectStageMaterial(stone)
+                            } label: {
+                                VStack(spacing: 4) {
+                                    Group {
+                                        if let img = BackgroundRenderer.stoneImage(for: stone.backgroundStyle) {
+                                            Image(decorative: img, scale: 1.0)
+                                                .resizable()
+                                                .aspectRatio(contentMode: .fill)
+                                        } else {
+                                            let (c1, c2) = stone.backgroundStyle.gradientColors
+                                            LinearGradient(colors: [c1.swiftUIColor, c2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                        }
+                                    }
+                                    .frame(height: 30)
+                                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.18), lineWidth: selected ? 2 : 1)
+                                    )
+                                    Text(stone.title)
+                                        .font(.system(size: 9, weight: selected ? .semibold : .regular))
+                                        .foregroundStyle(selected ? .primary : .secondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    Toggle(
+                        "Reflejo en piedra",
+                        isOn: Binding(
+                            get: { state.stageReflectionEnabled },
+                            set: { state.setStageReflectionEnabled($0) }
+                        )
+                    )
+                    .font(.caption)
+                    .padding(.top, 2)
+                }
+            }
+
             studioCard(title: "Iluminación HDRI", systemImage: "sparkles") {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                     ForEach(StudioLightingPreset.allCases) { preset in

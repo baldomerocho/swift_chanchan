@@ -19,7 +19,11 @@ Una **alternativa open-source nativa para macOS a Rotato y AppMockUp Studio**, c
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero-demo.gif" alt="GIF animado de mockup 3D sobre piedra Jade Maya hecho en Chanchan" width="600" />
+  <img src="docs/assets/stage-greek-column.png" alt="Chanchan iPhone 16 Pro sobre una columna griega dórica 3D procedural de Mármol Carrara" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero-demo.gif" alt="GIF animado de mockup 3D orbitando una columna griega de mármol sobre Jade Maya" width="600" />
 </p>
 
 ---
@@ -89,6 +93,7 @@ Binario nativo Swift compartido con el motor de Chanchan que expone **15 herrami
 - **Línea de tiempo clásica estilo editor (NLE)** (`VideoTimelineDockView`): barra de transporte, regla de tiempo (`0.5s`), cabezal arrastrable y 3 pistas visuales (*Cámara 3D* con diamantes arrastrables, *Títulos* con asas de recorte/deslizamiento y *Pantalla*).
 - **Fondos personalizados en 3D:** color sólido libre, degradado de 2 colores con ángulo e imagen propia con desenfoque gaussiano opcional, sincronizados 1:1 en viewport, PNG, video y GIF.
 - **6 fondos de piedras nobles y minerales** (`stoneJadeMaya`, `stoneChineseJade`, `stoneOnyxGold`, `stoneCarraraMarble`, `stoneNeroMarquina`, `stoneTravertine`): *Jade Maya*, *Jade Chino (Celadón)*, *Ónix & Oro*, *Mármol Carrara*, *Nero Marquina* y *Travertino*, con desenfoque bokeh opcional en la app, CLI y MCP.
+- **3 escenarios 3D arquitectónicos procedurales de piedra** (`greekColumn`, `stoneBlock`, `ovalCyclorama`): **Columna Griega** dórica (ábaco biselado, equino curvo, collar astrágalo y 20 estrías cóncavas), **Bloque de Piedra** biselado minimalista y **Sinfín Ovalado** de 360° — combinables con cualquiera de las 6 piedras PBR, con sombras direccionales dinámicas reales (`DirectionalLightComponent.Shadow`) y reflejo sutil simulado en piedra pulida (`stageReflectionEnabled`).
 - **Exportación a GIF animado** (`animatedGIF`) lista para READMEs de GitHub, Notion, X y Product Hunt.
 - **5 plantillas oficiales para Tiendas** (todas en Marco 2D por defecto): *Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo* e *iPad & Mac Pro*.
 
