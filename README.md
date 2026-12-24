@@ -1,10 +1,14 @@
 **English** | [Español](README.es.md)
 
+<p align="center">
+  <img src="docs/assets/readme-banner.png" alt="Chanchan — Native macOS 3D Mockup & Store Screenshot Studio (Popol Vuh Hero Twins carved in Mayan jade)" width="880" />
+</p>
+
 # Chanchan — Native macOS 3D Mockup & Store Screenshot Studio
 
 An open-source, native macOS **alternative to Rotato and AppMockUp Studio**, built with **Swift 6 + SwiftUI + RealityKit + Metal**. Create photorealistic 3D mockups and animated videos for **iPhone, iPad, Mac, and Android**, design multi-slide **App Store / Mac App Store / Google Play** screenshot sets, capture live screens directly from USB devices and simulators, and automate entire workflows through a native CLI and **MCP Server**.
 
-> Chanchan is an independent open-source project and is not affiliated with Rotato or AppMockUp Studio.
+> *Chanchan* means **"similar"** in Mayan — represented by the **Hero Twins of the Popol Vuh** (*Hunahpú / Junajpu* and *Ixbalanqué / Xbalanke*) carved in jade. Chanchan is an independent open-source project and is not affiliated with Rotato or AppMockUp Studio.
 
 <p align="center">
   <img src="docs/assets/hero-multi-device.png" alt="Chanchan MacBook Pro 16 and iPhone 16 Pro 3D multi-device scene" width="820" />
