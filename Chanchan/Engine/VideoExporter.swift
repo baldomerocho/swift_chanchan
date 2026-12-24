@@ -2,8 +2,10 @@
 import CoreGraphics
 import CoreVideo
 import Foundation
+import ImageIO
 import Metal
 import RealityKit
+import UniformTypeIdentifiers
 
 enum VideoExportError: LocalizedError {
     case metalUnavailable
@@ -50,6 +52,8 @@ final class VideoExporter {
         var secondaryFinish: DeviceFinish = .naturalTitanium
         var secondaryScreenImage: CGImage? = nil
         let background: ViewportBackgroundStyle
+        var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
+        var backgroundImage: CGImage? = nil
         let animation: MockupAnimationConfig
         var textOverlay: VideoTextOverlayConfig? = nil
         let codec: VideoExportCodec
@@ -213,7 +217,125 @@ final class VideoExporter {
             : request.background
         let preRenderedBg: CGImage? = useAlphaBackground
             ? nil
-            : makeBackgroundCGImage(style: effectiveBg, width: width, height: height)
+            : BackgroundRenderer.makeCGImage(
+                style: effectiveBg,
+                custom: request.customBackground,
+                backgroundImage: request.backgroundImage,
+                width: width,
+                height: height
+            )
+
+        // 4b. Animated GIF branch (compact, web-ready loop via CGImageDestination)
+        if request.codec == .animatedGIF {
+            let gifFPS = max(6, min(20, request.animation.fps))
+            let gifFrames = max(2, Int(round(max(0.5, request.animation.duration) * Double(gifFPS))))
+            let delayTime = 1.0 / Double(gifFPS)
+
+            guard let dest = CGImageDestinationCreateWithURL(
+                outputURL as CFURL,
+                UTType.gif.identifier as CFString,
+                gifFrames,
+                nil
+            ) else {
+                throw VideoExportError.writerSetupFailed("No se pudo crear el archivo GIF.")
+            }
+            let fileProps: [CFString: Any] = [
+                kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]
+            ]
+            CGImageDestinationSetProperties(dest, fileProps as CFDictionary)
+
+            try renderer.update(delayTime)
+            let cs = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+            let bytesPerRow = width * 4
+            var readback = Data(count: bytesPerRow * height)
+
+            for frameIdx in 0..<gifFrames {
+                if Task.isCancelled {
+                    try? fm.removeItem(at: outputURL)
+                    throw VideoExportError.cancelled
+                }
+                let t = gifFrames > 1 ? Double(frameIdx) / Double(gifFrames - 1) : 0.0
+                let pose = request.animation.pose(atNormalizedTime: t)
+                StudioLightingBuilder.applyCameraPose(pose, to: camera)
+                deviceContainer.orientation = pose.deviceRollQuaternion
+
+                if let videoGenerator, videoDuration > 0.05 {
+                    let vt = (Double(frameIdx) / Double(gifFPS)).truncatingRemainder(dividingBy: videoDuration)
+                    if let (decoded, _) = try? await videoGenerator.image(at: CMTime(seconds: vt, preferredTimescale: 600)) {
+                        lastVideoFrame = decoded
+                    }
+                    if let currentCG = lastVideoFrame,
+                       let frameTex = try? await ScreenTextureProvider.makeTextureResource(
+                           from: currentCG,
+                           for: request.deviceSpec,
+                           contentMode: request.screenContentMode,
+                           glassSheenStrength: 0
+                       ) {
+                        let mat = DeviceMeshBuilder.makeScreenMaterial(
+                            texture: frameTex,
+                            glassReflection: request.glassReflectionEnabled,
+                            reflectionStrength: request.glassReflectionStrength
+                        )
+                        let primaryTarget = deviceContainer.findEntity(named: DeviceMeshBuilder.primaryNodeName) ?? deviceContainer
+                        DeviceMeshBuilder.updateScreenMaterial(in: primaryTarget, material: mat)
+                    }
+                }
+
+                try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                    do {
+                        try renderer.updateAndRender(deltaTime: delayTime, cameraOutput: cameraOutput, whenScheduled: nil) { _ in
+                            cont.resume()
+                        }
+                    } catch {
+                        cont.resume(throwing: error)
+                    }
+                }
+
+                readback.withUnsafeMutableBytes { ptr in
+                    guard let base = ptr.baseAddress else { return }
+                    colorTexture.getBytes(base, bytesPerRow: bytesPerRow, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+                }
+
+                let bgraInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+                guard let provider = CGDataProvider(data: readback as CFData),
+                      let fg = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: bytesPerRow, space: cs, bitmapInfo: CGBitmapInfo(rawValue: bgraInfo), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+                      let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                else {
+                    throw VideoExportError.pixelBufferCreationFailed
+                }
+
+                let rect = CGRect(x: 0, y: 0, width: width, height: height)
+                if let bg = preRenderedBg {
+                    ctx.draw(bg, in: rect)
+                } else {
+                    ctx.setFillColor(CGColor(srgbRed: 0.08, green: 0.09, blue: 0.12, alpha: 1))
+                    ctx.fill(rect)
+                }
+                ctx.draw(fg, in: rect)
+                if let overlay = request.textOverlay, overlay.isEnabled {
+                    ctx.saveGState()
+                    ctx.translateBy(x: 0, y: CGFloat(height))
+                    ctx.scaleBy(x: 1, y: -1)
+                    VideoOverlayCompositor.draw(overlay, atNormalizedTime: t, in: ctx, size: rect.size)
+                    ctx.restoreGState()
+                }
+                if let frameCG = ctx.makeImage() {
+                    let frameProps: [CFString: Any] = [
+                        kCGImagePropertyGIFDictionary: [
+                            kCGImagePropertyGIFUnclampedDelayTime: delayTime,
+                            kCGImagePropertyGIFDelayTime: delayTime
+                        ]
+                    ]
+                    CGImageDestinationAddImage(dest, frameCG, frameProps as CFDictionary)
+                }
+                onProgress(frameIdx + 1, gifFrames)
+            }
+
+            guard CGImageDestinationFinalize(dest) else {
+                throw VideoExportError.writerSetupFailed("No se pudo finalizar el archivo GIF.")
+            }
+            return gifFrames
+        }
 
         // 5. Setup AVAssetWriter (MP4 H.264 / HEVC or MOV ProRes 4444 with Alpha)
         let fileType: AVFileType = (request.codec == .proRes4444Alpha) ? .mov : .mp4
@@ -392,7 +514,7 @@ final class VideoExporter {
                 ]
             ]
 
-        case .proRes4444Alpha:
+        case .proRes4444Alpha, .animatedGIF:
             return [
                 AVVideoCodecKey: AVVideoCodecType.proRes4444,
                 AVVideoWidthKey: width,

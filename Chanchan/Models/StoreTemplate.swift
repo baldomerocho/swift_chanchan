@@ -178,12 +178,73 @@ struct StoreTemplate: Identifiable, Codable, Sendable {
             )
         ]
     )
+
+    static let fintechDarkPro = StoreTemplate(
+        id: "builtin-fintech-dark-pro",
+        name: "Fintech Oscuro — Carbono",
+        category: "Finanzas & Banca",
+        summary: "4 slides premium en obsidiana con tipografía serif New York, acentos esmeralda/oro y Marco 2D limpio.",
+        isBuiltIn: true,
+        slideBlueprints: [
+            SlideBlueprint(eyebrow: "BANCA PRIVADA", headline: "Tu patrimonio,\nen *tiempo real*", subtitle: "Rinde más cada día sin comisiones ocultas.", layout: .topTextBottomDevice, textAlignment: .leading, fontFamily: .newYorkSerif, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.05, g: 0.06, b: 0.08, a: 1), backgroundColor2: RGBAColor(r: 0.08, g: 0.11, b: 0.14, a: 1), textColor: RGBAColor(r: 0.96, g: 0.96, b: 0.98, a: 1), accentColor: RGBAColor(r: 0.22, g: 0.82, b: 0.60, a: 1), backdropMotif: .dotGrid, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.12, g: 0.13, b: 0.15, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.blackTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "ANALÍTICA", headline: "Control *total*\nde tus gastos", subtitle: "Categorías automáticas y alertas inteligentes.", layout: .bottomTextTopDevice, textAlignment: .leading, fontFamily: .newYorkSerif, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.07, g: 0.07, b: 0.09, a: 1), backgroundColor2: RGBAColor(r: 0.12, g: 0.10, b: 0.08, a: 1), textColor: RGBAColor(r: 0.97, g: 0.95, b: 0.90, a: 1), accentColor: RGBAColor(r: 0.92, g: 0.72, b: 0.34, a: 1), backdropMotif: .softArch, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.12, g: 0.13, b: 0.15, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.desertTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "SEGURIDAD", headline: "Blindado con\n*cifrado* local", subtitle: "Autenticación biométrica y control total de tarjetas.", layout: .topTextBottomDevice, textAlignment: .center, fontFamily: .newYorkSerif, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.05, g: 0.08, b: 0.10, a: 1), backgroundColor2: RGBAColor(r: 0.06, g: 0.13, b: 0.14, a: 1), textColor: RGBAColor(r: 0.96, g: 0.98, b: 0.98, a: 1), accentColor: RGBAColor(r: 0.28, g: 0.86, b: 0.76, a: 1), backdropMotif: .boldCircle, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.12, g: 0.13, b: 0.15, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.naturalTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "GLOBAL", headline: "Paga en *todo*\nel mundo", subtitle: "Tipo de cambio interbancario al instante.", layout: .heroCenter, textAlignment: .center, fontFamily: .newYorkSerif, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.06, g: 0.06, b: 0.08, a: 1), backgroundColor2: RGBAColor(r: 0.10, g: 0.12, b: 0.18, a: 1), textColor: RGBAColor(r: 0.97, g: 0.97, b: 0.99, a: 1), accentColor: RGBAColor(r: 0.92, g: 0.72, b: 0.34, a: 1), backdropMotif: .none, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.12, g: 0.13, b: 0.15, a: 1), deviceID: DeviceSpec.pixel9Pro.id, finishID: DeviceFinish.obsidian.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0)
+        ]
+    )
+
+    static let vividSocialLaunch = StoreTemplate(
+        id: "builtin-vivid-social-launch",
+        name: "Color Vivo — Social",
+        category: "Social & Lifestyle",
+        summary: "4 slides vibrantes con SF Pro Rounded, fondos en cobalto, coral y violeta con círculos editoriales.",
+        isBuiltIn: true,
+        slideBlueprints: [
+            SlideBlueprint(eyebrow: "CONECTA", headline: "Comparte tu\n*momento* hoy", subtitle: "Rápido, expresivo y diseñado para tu comunidad.", layout: .topTextBottomDevice, textAlignment: .center, fontFamily: .sfProRounded, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.18, g: 0.34, b: 0.95, a: 1), backgroundColor2: RGBAColor(r: 0.38, g: 0.22, b: 0.92, a: 1), textColor: RGBAColor(r: 1, g: 1, b: 1, a: 1), accentColor: RGBAColor(r: 1.0, g: 0.86, b: 0.32, a: 1), backdropMotif: .boldCircle, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.naturalTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "DESCUBRE", headline: "Ideas *frescas*\ncada mañana", subtitle: "Sigue creadores y guarda lo que te inspira.", layout: .bottomTextTopDevice, textAlignment: .center, fontFamily: .sfProRounded, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.94, g: 0.32, b: 0.38, a: 1), backgroundColor2: RGBAColor(r: 0.96, g: 0.56, b: 0.26, a: 1), textColor: RGBAColor(r: 1, g: 1, b: 1, a: 1), accentColor: RGBAColor(r: 1.0, g: 0.96, b: 0.72, a: 1), backdropMotif: .softArch, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.blackTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "CREA", headline: "Edita sin\n*límites*", subtitle: "Herramientas fluidas en la palma de tu mano.", layout: .topTextBottomDevice, textAlignment: .center, fontFamily: .sfProRounded, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.08, g: 0.62, b: 0.56, a: 1), backgroundColor2: RGBAColor(r: 0.14, g: 0.42, b: 0.84, a: 1), textColor: RGBAColor(r: 1, g: 1, b: 1, a: 1), accentColor: RGBAColor(r: 0.72, g: 1.0, b: 0.86, a: 1), backdropMotif: .boldCircle, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.pixel9Pro.id, finishID: DeviceFinish.porcelain.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "LISTO", headline: "Empieza *gratis*\nahora mismo", subtitle: "Disponible en App Store y Google Play.", layout: .heroCenter, textAlignment: .center, fontFamily: .sfProRounded, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.46, g: 0.18, b: 0.84, a: 1), backgroundColor2: RGBAColor(r: 0.86, g: 0.24, b: 0.62, a: 1), textColor: RGBAColor(r: 1, g: 1, b: 1, a: 1), accentColor: RGBAColor(r: 1.0, g: 0.90, b: 0.44, a: 1), backdropMotif: .softArch, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.naturalTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0)
+        ]
+    )
+
+    static let panoramicStoryFlow = StoreTemplate(
+        id: "builtin-panoramic-story-flow",
+        name: "Panorámico Continuo — Historia",
+        category: "Narrativa Visual",
+        summary: "4 slides conectados por una onda panorámica continua entre capturas, ideal para carriles de App Store.",
+        isBuiltIn: true,
+        slideBlueprints: [
+            SlideBlueprint(eyebrow: "PASO 1", headline: "Todo en un\n*solo lugar*", subtitle: "Tu flujo diario conectado de principio a fin.", layout: .topTextBottomDevice, textAlignment: .leading, fontFamily: .sfProDisplay, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.95, g: 0.96, b: 0.99, a: 1), backgroundColor2: RGBAColor(r: 0.88, g: 0.92, b: 0.98, a: 1), textColor: RGBAColor(r: 0.08, g: 0.11, b: 0.20, a: 1), accentColor: RGBAColor(r: 0.24, g: 0.42, b: 0.96, a: 1), backdropMotif: .panoramicWave, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.naturalTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "PASO 2", headline: "Organiza con\n*claridad*", subtitle: "Prioridades claras sin saturación visual.", layout: .topTextBottomDevice, textAlignment: .leading, fontFamily: .sfProDisplay, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.95, g: 0.96, b: 0.99, a: 1), backgroundColor2: RGBAColor(r: 0.88, g: 0.92, b: 0.98, a: 1), textColor: RGBAColor(r: 0.08, g: 0.11, b: 0.20, a: 1), accentColor: RGBAColor(r: 0.24, g: 0.42, b: 0.96, a: 1), backdropMotif: .panoramicWave, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.blackTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "PASO 3", headline: "Automatiza lo\n*repetitivo*", subtitle: "Ahorra horas cada semana con un toque.", layout: .topTextBottomDevice, textAlignment: .leading, fontFamily: .sfProDisplay, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.95, g: 0.96, b: 0.99, a: 1), backgroundColor2: RGBAColor(r: 0.88, g: 0.92, b: 0.98, a: 1), textColor: RGBAColor(r: 0.08, g: 0.11, b: 0.20, a: 1), accentColor: RGBAColor(r: 0.24, g: 0.42, b: 0.96, a: 1), backdropMotif: .panoramicWave, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.iphone16Pro.id, finishID: DeviceFinish.naturalTitanium.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "PASO 4", headline: "Crece a tu\n*propio ritmo*", subtitle: "Sincronizado en tiempo real en iOS y Android.", layout: .topTextBottomDevice, textAlignment: .leading, fontFamily: .sfProDisplay, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.95, g: 0.96, b: 0.99, a: 1), backgroundColor2: RGBAColor(r: 0.88, g: 0.92, b: 0.98, a: 1), textColor: RGBAColor(r: 0.08, g: 0.11, b: 0.20, a: 1), accentColor: RGBAColor(r: 0.24, g: 0.42, b: 0.96, a: 1), backdropMotif: .panoramicWave, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.galaxyS25Ultra.id, finishID: DeviceFinish.titaniumSilverBlue.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0)
+        ]
+    )
+
+    static let appleEcosystemShowcase = StoreTemplate(
+        id: "builtin-apple-ecosystem-showcase",
+        name: "iPad & Mac — Pro",
+        category: "Productividad Pro",
+        summary: "3 slides en formato amplio diseñados para iPad Pro 13\" y MacBook Pro 16\" con estética minimalista.",
+        isBuiltIn: true,
+        slideBlueprints: [
+            SlideBlueprint(eyebrow: "macOS NATIVO", headline: "Potencia *Pro*\nen tu escritorio", subtitle: "Velocidad Metal y flujos sin distracciones.", layout: .topTextBottomDevice, textAlignment: .center, fontFamily: .sfProDisplay, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.07, g: 0.08, b: 0.12, a: 1), backgroundColor2: RGBAColor(r: 0.14, g: 0.16, b: 0.26, a: 1), textColor: RGBAColor(r: 0.98, g: 0.98, b: 1.0, a: 1), accentColor: RGBAColor(r: 0.44, g: 0.66, b: 1.0, a: 1), backdropMotif: .dotGrid, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.macbookPro16.id, finishID: DeviceFinish.spaceBlack.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.05, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "iPadOS", headline: "Diseñado para\n*13 pulgadas*", subtitle: "Amplio espacio de trabajo y controles precisos.", layout: .topTextBottomDevice, textAlignment: .center, fontFamily: .sfProDisplay, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.95, g: 0.96, b: 0.98, a: 1), backgroundColor2: RGBAColor(r: 0.88, g: 0.90, b: 0.95, a: 1), textColor: RGBAColor(r: 0.09, g: 0.10, b: 0.14, a: 1), accentColor: RGBAColor(r: 0.22, g: 0.42, b: 0.96, a: 1), backdropMotif: .softArch, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.ipadPro13.id, finishID: DeviceFinish.silverAluminum.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.0, deviceOffsetX: 0, deviceOffsetY: 0),
+            SlideBlueprint(eyebrow: "ECOSISTEMA", headline: "Sincronizado en\n*todos* tus equipos", subtitle: "Empieza en iPad y termina en tu Mac al instante.", layout: .heroCenter, textAlignment: .center, fontFamily: .sfProDisplay, headlineScale: 1.0, useGradient: true, backgroundColor1: RGBAColor(r: 0.06, g: 0.07, b: 0.10, a: 1), backgroundColor2: RGBAColor(r: 0.12, g: 0.10, b: 0.22, a: 1), textColor: RGBAColor(r: 0.98, g: 0.98, b: 1.0, a: 1), accentColor: RGBAColor(r: 0.56, g: 0.50, b: 1.0, a: 1), backdropMotif: .boldCircle, frameStyle: .flat2D, clayColor: RGBAColor(r: 0.14, g: 0.15, b: 0.17, a: 1), deviceID: DeviceSpec.macbookPro16.id, finishID: DeviceFinish.silverAluminum.id, cameraPose: CameraPreset.front.pose, deviceScale: 1.05, deviceOffsetX: 0, deviceOffsetY: 0)
+        ]
+    )
 }
 
 @Observable
 @MainActor
 final class TemplateLibrary {
-    var builtInTemplates: [StoreTemplate] = [.editorialSwissLaunch]
+    var builtInTemplates: [StoreTemplate] = [
+        .editorialSwissLaunch,
+        .fintechDarkPro,
+        .vividSocialLaunch,
+        .panoramicStoryFlow,
+        .appleEcosystemShowcase
+    ]
     var userTemplates: [StoreTemplate] = []
 
     private var templatesDirectory: URL {

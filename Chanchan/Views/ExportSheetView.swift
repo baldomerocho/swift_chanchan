@@ -155,7 +155,7 @@ struct ExportSheetView: View {
             .padding(20)
         }
         .frame(width: 680, height: 450)
-        .task(id: "\(resolutionPreset.rawValue)-\(exportBackground.rawValue)") {
+        .task(id: "\(resolutionPreset.rawValue)-\(exportBackground.rawValue)-\(state.customBackground.color1.r)-\(state.customBackground.color2.r)-\(state.customBackground.gradientAngleDegrees)-\(state.customBackground.imageBlurRadius)-\(state.backgroundImageName)") {
             await renderPreview()
         }
     }

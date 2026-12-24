@@ -227,13 +227,18 @@ struct ViewportView: View {
     var body: some View {
         let _ = state.cameraPose
         let _ = state.environmentRotation
-        ZStack {
-            // Outer dark studio desk surrounding the exact-aspect export canvas
-            Color(nsColor: NSColor(srgbRed: 0.09, green: 0.095, blue: 0.11, alpha: 1.0))
-
-            // Exact-aspect-ratio WYSIWYG canvas (matches OffscreenRenderer 1:1!)
+        VStack(spacing: 0) {
             ZStack {
-                ViewportBackgroundLayer(style: state.viewportBackground)
+                // Outer dark studio desk surrounding the exact-aspect export canvas
+                Color(nsColor: NSColor(srgbRed: 0.09, green: 0.095, blue: 0.11, alpha: 1.0))
+
+                // Exact-aspect-ratio WYSIWYG canvas (matches OffscreenRenderer 1:1!)
+                ZStack {
+                    ViewportBackgroundLayer(
+                        style: state.viewportBackground,
+                        custom: state.customBackground,
+                        backgroundImage: state.backgroundImage
+                    )
 
                 RealityView { content in
                     controller.setupInitialScene()
@@ -348,14 +353,14 @@ struct ViewportView: View {
 
                 Spacer()
 
-                VStack(spacing: 8) {
-                    if state.showAnimationTimeline {
-                        animationTimelineBar
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                    cameraPresetBar
-                }
-                .padding(.bottom, 16)
+                cameraPresetBar
+                    .padding(.bottom, 16)
+            }
+        }
+
+            if state.showAnimationTimeline {
+                VideoTimelineDockView(state: state)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .task(id: state.isPlayingAnimation) {
@@ -603,11 +608,42 @@ struct ViewportView: View {
 
 struct ViewportBackgroundLayer: View {
     let style: ViewportBackgroundStyle
+    var custom: CustomBackgroundConfig = CustomBackgroundConfig()
+    var backgroundImage: CGImage? = nil
 
     var body: some View {
-        if style.isTransparent {
+        switch style {
+        case .transparent:
             CheckerboardView()
-        } else {
+        case .customSolid:
+            custom.color1.swiftUIColor
+        case .customGradient:
+            let rad = custom.gradientAngleDegrees * .pi / 180.0
+            let dx = cos(rad) * 0.5
+            let dy = sin(rad) * 0.5
+            LinearGradient(
+                colors: [custom.color1.swiftUIColor, custom.color2.swiftUIColor],
+                startPoint: UnitPoint(x: 0.5 - dx, y: 0.5 - dy),
+                endPoint: UnitPoint(x: 0.5 + dx, y: 0.5 + dy)
+            )
+        case .customImage:
+            if let img = backgroundImage {
+                GeometryReader { geo in
+                    Image(decorative: img, scale: 1.0)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .blur(radius: CGFloat(custom.imageBlurRadius))
+                        .clipped()
+                }
+            } else {
+                LinearGradient(
+                    colors: [custom.color1.swiftUIColor, custom.color2.swiftUIColor],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+        case .studioDark, .studioLight, .gradientIndigo, .gradientSunset:
             let (top, bottom) = style.gradientColors
             LinearGradient(
                 colors: [top.swiftUIColor, bottom.swiftUIColor],

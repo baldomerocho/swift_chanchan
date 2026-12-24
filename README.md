@@ -6,6 +6,14 @@ An open-source, native macOS **alternative to Rotato and AppMockUp Studio**, bui
 
 > Chanchan is an independent open-source project and is not affiliated with Rotato or AppMockUp Studio.
 
+<p align="center">
+  <img src="docs/assets/hero-multi-device.png" alt="Chanchan MacBook Pro 16 and iPhone 16 Pro 3D multi-device scene" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero-demo.gif" alt="Chanchan animated 3D mockup GIF with kinetic titles" width="600" />
+</p>
+
 ---
 
 ## Features
@@ -41,11 +49,11 @@ An open-source, native macOS **alternative to Rotato and AppMockUp Studio**, bui
 - **Floating timeline bar** with live playback, scrubber, and `A`/`B` jumps.
 - **Deterministic frame-by-frame export (`⌘⇧E`)** via `RealityRenderer` + Metal (`MSAA 4×`) → `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)**, and **MOV ProRes 4444 with real alpha transparency** (`1080p`, `4K`, `9:16`, `1:1`). Saved inside `.chan`.
 
-### Phase 3D — CLI (`chanchan-cli`) & MCP Server (`v0.8.0`)
+### Phase 3D — CLI (`chanchan-cli`) & MCP Server (`v1.0.0`)
 Native Swift binary sharing Chanchan's core engine, exposing **15 JSON-RPC 2.0 MCP tools** over `stdio` and direct CLI invocation:
 - **Devices:** `devices_list`, `device_capture`
 - **Projects:** `project_create`, `project_inspect`
-- **3D Mockups & Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (multi-device `sceneComposition` + secondary device/screen, all rotation & pan X/Y/Z axes, 6 HDRI presets, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, multi-keyframe `keyframes`, animated `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alpha)
+- **3D Mockups & Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (multi-device `sceneComposition`, custom solid/gradient/blurred-image backgrounds, all rotation & pan X/Y/Z axes, 6 HDRI presets, `environmentRotation` `0–360°`, `screenVideoPath`, multi-keyframe `keyframes`, animated `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alpha, and **animated GIF**)
 - **Collector Mode + Agent Authoring:** `collector_add_capture`, `collector_update_item` (turn raw user notes into store titles/descriptions), `collector_reorder`, `collector_generate_slides`
 - **Stores & Multi-Language:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
 
@@ -68,6 +76,19 @@ Native Swift binary sharing Chanchan's core engine, exposing **15 JSON-RPC 2.0 M
 - **Refined MacBook Pro 16"**: razor-thin aluminum base and lid, real metallic palm rest, recessed black keyboard well, dotted speaker grilles, hairline Force Touch trackpad, rubber feet, slim tucked hinge, and 105° open angle.
 - **Multi-device 3D compositions**: `Single`, `Mac + iPhone`, `iPad + iPhone`, and `iOS + Android` with independent primary/secondary devices, finishes, and screen images across viewport, PNG, video, `.chan`, and MCP (`v0.8.0`).
 - **Simplified 4-tab inspector** (`Scene`, `Framing`, `Studio`, `Video`) with airy cards, visual background & HDRI mood swatches, and collapsible fine-tune controls for rotation/pan X/Y/Z and video titles.
+
+### Phase 8 — NLE Video Timeline, Custom Backgrounds, Animated GIF & 5 Templates
+- **Classic NLE-style docked timeline** (`VideoTimelineDockView`): transport controls, time ruler (`0.5s` ticks), draggable playhead, and 3 visual tracks (*3D Camera* with draggable keyframe diamonds, *Titles* clip with trim/slide handles, and *Screen Media*).
+- **Custom 3D backgrounds**: free solid color, angled 2-color gradient, and custom image with optional Gaussian blur — synced 1:1 across viewport, PNG, video, and GIF exports.
+- **Animated GIF export** (`animatedGIF`) ready for GitHub READMEs, Notion, X, and Product Hunt.
+- **5 official Store templates** (all defaulting to fast 2D vector frames): *Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo*, and *iPad & Mac Pro*.
+
+### Phase 9 — v1.0.0 Polish & Distribution
+- Official macOS `AppIcon`, **Undo / Redo** (`⌘Z` / `⌘⇧Z`), **Open Recent** `.chan` menu, and automated `.dmg` packaging via [`scripts/package_release.sh`](scripts/package_release.sh).
+
+<p align="center">
+  <img src="docs/assets/store-showcase.png" alt="Chanchan App Store 6.9 screenshot example" width="240" />
+</p>
 
 ---
 

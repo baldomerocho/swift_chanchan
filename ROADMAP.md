@@ -53,12 +53,19 @@
   - Reorganizado en tarjetas aireadas con 4 pestañas (`Escena`, `Encuadre`, `Estudio`, `Video`), swatches visuales de fondo e iluminación HDRI, y secciones desplegables para ajuste fino de ejes y títulos en video.
 
 ## Fase 8 — Editor de Línea de Tiempo (estilo NLE), Fondos Custom, GIF y Plantillas
-- [ ] **Línea de tiempo de video estilo editor clásico (NLE)** con regla de tiempo, cabezal arrastrable (playhead) y pistas visuales separadas (Cámara/Keyframes, Títulos en Video y Video de Pantalla).
-- [ ] **Fondos personalizados en 3D:** color sólido libre, degradado de 2 colores editable e imagen de fondo propia con desenfoque opcional.
-- [ ] **Exportación a GIF animado** (ideal para READMEs, Notion, X y Product Hunt).
-- [ ] **Pack de 4–5 plantillas oficiales para Tiendas** (*Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo*, *iPad / Mac Showcase*).
+- [x] **Línea de tiempo de video estilo editor clásico (NLE)** *(completado)*
+  - Dock acoplable (`VideoTimelineDockView`) con barra de transporte, regla de tiempo (`0.5s` ticks), cabezal arrastrable y 3 pistas visuales: *Cámara 3D* (diamantes de keyframe arrastrables para retiming), *Títulos* (clip arrastrable y redimensionable con asas de entrada/salida) y *Pantalla* (1 clic para cambiar imagen/video).
+- [x] **Fondos personalizados en 3D** *(completado)*
+  - Color sólido libre, degradado de 2 colores con ángulo configurable e imagen de fondo propia con desenfoque gaussiano (`CIFilter.gaussianBlur`), sincronizados 1:1 en viewport, PNG y video.
+- [x] **Exportación a GIF animado** *(completado)*
+  - `VideoExportCodec.animatedGIF` vía `CGImageDestination` con bucle infinito y soporte de títulos animados en `VideoExporter` y MCP `v1.0.0`.
+- [x] **Pack de 5 plantillas oficiales para Tiendas** *(completado)*
+  - *Editorial Suizo — Lanzamiento*, *Fintech Oscuro — Carbono*, *Color Vivo — Social*, *Panorámico Continuo — Historia* e *iPad & Mac — Pro* (todas en Marco 2D por defecto).
 
 ## Fase 9 — Acabado de Producto y Release Público (`v1.0.0`)
-- [ ] Icono oficial (`AppIcon`), `Deshacer / Rehacer` (`⌘Z` / `⌘⇧Z`) y proyectos `.chan` recientes.
-- [ ] Script de empaquetado `.dmg` + `chanchan-cli` y primer GitHub Release (`v1.0.0`).
-- [ ] Capturas y GIFs promocionales generados con la propia Chanchan en el README.
+- [x] **Icono oficial (`AppIcon`), `Deshacer / Rehacer` (`⌘Z` / `⌘⇧Z`) y proyectos `.chan` recientes** *(completado)*
+  - Asset catalog `AppIcon.appiconset` generado con los 10 tamaños macOS, stack de snapshots Undo/Redo y submenú **Abrir reciente** persistido en `UserDefaults`.
+- [x] **Script de empaquetado `.dmg` + `chanchan-cli` y GitHub Release (`v1.0.0`)** *(completado)*
+  - `scripts/package_release.sh` genera `dist/Chanchan-1.0.0-macOS.dmg` (`Chanchan.app` + `chanchan-cli` + symlink `Applications`).
+- [x] **Capturas y GIF promocionales generados con la propia Chanchan en el README** *(completado)*
+  - `docs/assets/hero-multi-device.png`, `docs/assets/hero-demo.gif` y `docs/assets/store-showcase.png` embebidos en `README.md` y `README.es.md`.

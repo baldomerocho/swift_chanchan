@@ -196,6 +196,12 @@ struct ContentView: View {
                 openSecondaryScreenFilePicker()
             }
         }
+        .onChange(of: sceneState.requestOpenBackgroundImagePicker) { _, shouldOpen in
+            if shouldOpen {
+                sceneState.requestOpenBackgroundImagePicker = false
+                openBackgroundImagePicker()
+            }
+        }
         .onChange(of: sceneState.requestOpenUSDZPicker) { _, shouldOpen in
             if shouldOpen {
                 sceneState.requestOpenUSDZPicker = false
@@ -283,6 +289,20 @@ struct ContentView: View {
         if panel.runModal() == .OK, let url = panel.url {
             if let image = try? ScreenTextureProvider.loadCGImage(from: url) {
                 sceneState.setSecondaryScreenImage(image, name: url.lastPathComponent)
+            }
+        }
+    }
+
+    private func openBackgroundImagePicker() {
+        let panel = NSOpenPanel()
+        panel.title = "Seleccionar imagen de fondo"
+        panel.allowedContentTypes = [.png, .jpeg, .heic, .webP, .tiff]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+
+        if panel.runModal() == .OK, let url = panel.url {
+            if let image = try? ScreenTextureProvider.loadCGImage(from: url) {
+                sceneState.setBackgroundImage(image, name: url.lastPathComponent)
             }
         }
     }

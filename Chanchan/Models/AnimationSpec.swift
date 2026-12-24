@@ -178,6 +178,7 @@ enum VideoExportCodec: String, CaseIterable, Identifiable, Codable, Sendable {
     case h264MP4
     case hevcMP4
     case proRes4444Alpha
+    case animatedGIF
 
     var id: String { rawValue }
 
@@ -186,6 +187,7 @@ enum VideoExportCodec: String, CaseIterable, Identifiable, Codable, Sendable {
         case .h264MP4: return "MP4 — H.264 (Universal)"
         case .hevcMP4: return "MP4 — HEVC / H.265"
         case .proRes4444Alpha: return "MOV — ProRes 4444 (Transparente)"
+        case .animatedGIF: return "GIF Animado (Web / README)"
         }
     }
 
@@ -193,6 +195,7 @@ enum VideoExportCodec: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .h264MP4, .hevcMP4: return "mp4"
         case .proRes4444Alpha: return "mov"
+        case .animatedGIF: return "gif"
         }
     }
 

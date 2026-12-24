@@ -61,6 +61,9 @@ struct ChanProjectManifest: Codable, Sendable {
         var secondaryFinishID: String?
         var secondaryScreenAssetFilename: String?
         var secondaryScreenImageName: String?
+        var customBackground: CustomBackgroundConfig?
+        var backgroundAssetFilename: String?
+        var backgroundImageName: String?
     }
 
     struct StoreProjectDTO: Codable, Sendable {
@@ -173,6 +176,13 @@ enum ChanProjectIO {
             secondaryScreenFile = nil
         }
 
+        let backgroundFile: String?
+        if let bgImg = sceneState.backgroundImage {
+            backgroundFile = try writeAsset(bgImg, filename: "mockup3d_background.png")
+        } else {
+            backgroundFile = nil
+        }
+
         let mockupDTO = ChanProjectManifest.Mockup3DDTO(
             deviceID: sceneState.selectedDevice.id,
             finishID: sceneState.selectedFinish.id,
@@ -196,7 +206,10 @@ enum ChanProjectIO {
             secondaryDeviceID: sceneState.secondaryDevice.id,
             secondaryFinishID: sceneState.secondaryFinish.id,
             secondaryScreenAssetFilename: secondaryScreenFile,
-            secondaryScreenImageName: sceneState.secondaryScreenImageName
+            secondaryScreenImageName: sceneState.secondaryScreenImageName,
+            customBackground: sceneState.customBackground,
+            backgroundAssetFilename: backgroundFile,
+            backgroundImageName: sceneState.backgroundImageName
         )
 
         // 2. Store slides + localized screen overrides
@@ -375,6 +388,9 @@ enum ChanProjectIO {
         sceneState.secondaryFinish = secFinish
         sceneState.secondaryScreenImageName = m.secondaryScreenImageName ?? "Pantalla de ejemplo"
         sceneState.secondaryScreenImage = loadAsset(m.secondaryScreenAssetFilename) ?? ScreenTextureProvider.makeSampleScreenImage(for: secDevice)
+        sceneState.customBackground = m.customBackground ?? CustomBackgroundConfig()
+        sceneState.backgroundImage = loadAsset(m.backgroundAssetFilename)
+        sceneState.backgroundImageName = m.backgroundImageName ?? "Sin imagen"
         sceneState.isPlayingAnimation = false
         sceneState.animationProgress = 0.0
         sceneState.geometryRevision += 1

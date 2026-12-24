@@ -46,6 +46,8 @@ final class OffscreenRenderer {
         var secondaryDeviceSpec: DeviceSpec = .iphone16Pro
         var secondaryFinish: DeviceFinish = .naturalTitanium
         var secondaryScreenImage: CGImage? = nil
+        var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
+        var backgroundImage: CGImage? = nil
     }
 
     func renderImage(
@@ -70,14 +72,23 @@ final class OffscreenRenderer {
             composition: state.sceneComposition,
             secondaryDeviceSpec: state.secondaryDevice,
             secondaryFinish: state.secondaryFinish,
-            secondaryScreenImage: state.secondaryScreenImage
+            secondaryScreenImage: state.secondaryScreenImage,
+            customBackground: state.customBackground,
+            backgroundImage: state.backgroundImage
         )
         let rendered3D = try await renderTransparentDevice(params: params, width: width, height: height)
         let baseImage: CGImage
         if background.isTransparent {
             baseImage = rendered3D
         } else {
-            baseImage = try composite(foreground: rendered3D, over: background, width: width, height: height)
+            baseImage = try composite(
+                foreground: rendered3D,
+                over: background,
+                customBackground: state.customBackground,
+                backgroundImage: state.backgroundImage,
+                width: width,
+                height: height
+            )
         }
         if state.textOverlay.isEnabled {
             let previewT = state.showAnimationTimeline ? state.animationProgress : 1.0
@@ -325,6 +336,8 @@ final class OffscreenRenderer {
     private func composite(
         foreground: CGImage,
         over background: ViewportBackgroundStyle,
+        customBackground: CustomBackgroundConfig,
+        backgroundImage: CGImage?,
         width: Int,
         height: Int
     ) throws -> CGImage {
@@ -342,18 +355,14 @@ final class OffscreenRenderer {
         }
 
         let rect = CGRect(x: 0, y: 0, width: width, height: height)
-        let (topColor, bottomColor) = background.gradientColors
-        if let gradient = CGGradient(
-            colorsSpace: colorSpace,
-            colors: [topColor.cgColor, bottomColor.cgColor] as CFArray,
-            locations: [0.0, 1.0]
+        if let bg = BackgroundRenderer.makeCGImage(
+            style: background,
+            custom: customBackground,
+            backgroundImage: backgroundImage,
+            width: width,
+            height: height
         ) {
-            ctx.drawLinearGradient(
-                gradient,
-                start: CGPoint(x: 0, y: rect.height),
-                end: CGPoint(x: rect.width, y: 0),
-                options: []
-            )
+            ctx.draw(bg, in: rect)
         }
 
         ctx.draw(foreground, in: rect)

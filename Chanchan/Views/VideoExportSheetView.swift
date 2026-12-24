@@ -138,6 +138,13 @@ struct VideoExportSheetView: View {
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                } else if codec == .animatedGIF {
+                    Label(
+                        "GIF animado optimizado para web, READMEs de GitHub, Notion y redes (máx. 20 FPS en bucle infinito).",
+                        systemImage: "sparkles.rectangle.stack"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
 
                 // Summary card
@@ -272,8 +279,14 @@ struct VideoExportSheetView: View {
         exportedURL = nil
 
         let panel = NSSavePanel()
-        panel.title = "Guardar video 3D (\(codec.title))"
-        panel.allowedContentTypes = [codec.supportsAlpha ? .quickTimeMovie : .mpeg4Movie]
+        panel.title = "Guardar animación 3D (\(codec.title))"
+        let contentType: UTType
+        switch codec {
+        case .proRes4444Alpha: contentType = .quickTimeMovie
+        case .animatedGIF: contentType = .gif
+        case .h264MP4, .hevcMP4: contentType = .mpeg4Movie
+        }
+        panel.allowedContentTypes = [contentType]
         let presetSlug = state.animation.activePreset?.rawValue ?? "custom"
         panel.nameFieldStringValue = "chanchan-\(state.selectedDevice.id)-\(presetSlug)-\(resolution.width)x\(resolution.height).\(codec.fileExtension)"
 
@@ -300,6 +313,8 @@ struct VideoExportSheetView: View {
             secondaryFinish: state.secondaryFinish,
             secondaryScreenImage: state.secondaryScreenImage,
             background: exportBackground,
+            customBackground: state.customBackground,
+            backgroundImage: state.backgroundImage,
             animation: state.animation,
             textOverlay: state.textOverlay,
             codec: codec,

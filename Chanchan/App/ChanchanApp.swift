@@ -10,6 +10,7 @@ struct ChanchanApp: App {
     @State private var storeProject = StoreProjectState()
     @State private var templateLibrary = TemplateLibrary()
     @State private var captureCollector = CaptureCollectorState()
+    @State private var recentProjectPaths: [String] = UserDefaults.standard.stringArray(forKey: "chanchan.recentProjects") ?? []
 
     var body: some Scene {
         WindowGroup("Chanchan — Mockup & Store Studio") {
@@ -39,6 +40,23 @@ struct ChanchanApp: App {
                     openProjectPanel()
                 }
                 .keyboardShortcut("o", modifiers: [.command])
+
+                Menu("Abrir reciente") {
+                    if recentProjectPaths.isEmpty {
+                        Text("No hay proyectos recientes")
+                    } else {
+                        ForEach(recentProjectPaths, id: \.self) { path in
+                            Button(URL(fileURLWithPath: path).lastPathComponent) {
+                                openProject(at: URL(fileURLWithPath: path))
+                            }
+                        }
+                        Divider()
+                        Button("Limpiar recientes") {
+                            recentProjectPaths = []
+                            UserDefaults.standard.removeObject(forKey: "chanchan.recentProjects")
+                        }
+                    }
+                }
 
                 Button("Guardar proyecto (.chan)") {
                     saveProject()
@@ -101,6 +119,20 @@ struct ChanchanApp: App {
                     sceneState.showVideoExportSheet = true
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
+            }
+
+            CommandGroup(replacing: .undoRedo) {
+                Button("Deshacer") {
+                    sceneState.undo()
+                }
+                .keyboardShortcut("z", modifiers: [.command])
+                .disabled(!sceneState.canUndo)
+
+                Button("Rehacer") {
+                    sceneState.redo()
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!sceneState.canRedo)
             }
 
             CommandGroup(replacing: .pasteboard) {
@@ -224,6 +256,7 @@ struct ChanchanApp: App {
                     to: url
                 )
                 currentDocumentURL = url
+                recordRecentProject(url)
                 let msg = "Proyecto guardado: \(url.lastPathComponent)"
                 sceneState.statusMessage = msg
                 storeProject.statusMessage = msg
@@ -260,11 +293,21 @@ struct ChanchanApp: App {
             )
             currentDocumentURL = url
             workspaceMode = restoredMode
+            recordRecentProject(url)
         } catch {
             let msg = "No se pudo abrir \(url.lastPathComponent): \(error.localizedDescription)"
             sceneState.statusMessage = msg
             storeProject.statusMessage = msg
         }
+    }
+
+    private func recordRecentProject(_ url: URL) {
+        let path = url.path
+        var updated = recentProjectPaths.filter { $0 != path }
+        updated.insert(path, at: 0)
+        if updated.count > 8 { updated = Array(updated.prefix(8)) }
+        recentProjectPaths = updated
+        UserDefaults.standard.set(updated, forKey: "chanchan.recentProjects")
     }
 
     private func applyPastedImage(_ image: CGImage, name: String) {

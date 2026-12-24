@@ -60,12 +60,22 @@ enum ExportResolutionPreset: String, CaseIterable, Identifiable, Codable, Sendab
     }
 }
 
+struct CustomBackgroundConfig: Equatable, Codable, Sendable {
+    var color1: RGBAColor = RGBAColor(r: 0.08, g: 0.11, b: 0.22, a: 1.0)
+    var color2: RGBAColor = RGBAColor(r: 0.30, g: 0.18, b: 0.54, a: 1.0)
+    var gradientAngleDegrees: Double = 135.0
+    var imageBlurRadius: Double = 0.0
+}
+
 enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     case transparent
     case studioDark
     case studioLight
     case gradientIndigo
     case gradientSunset
+    case customSolid
+    case customGradient
+    case customImage
 
     var id: String { rawValue }
 
@@ -76,6 +86,9 @@ enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Senda
         case .studioLight: return "Estudio Claro"
         case .gradientIndigo: return "Índigo"
         case .gradientSunset: return "Atardecer"
+        case .customSolid: return "Color"
+        case .customGradient: return "Degradado"
+        case .customImage: return "Imagen"
         }
     }
 
@@ -95,6 +108,14 @@ enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Senda
             return (RGBAColor(r: 0.09, g: 0.10, b: 0.26, a: 1), RGBAColor(r: 0.30, g: 0.20, b: 0.56, a: 1))
         case .gradientSunset:
             return (RGBAColor(r: 0.95, g: 0.42, b: 0.32, a: 1), RGBAColor(r: 0.54, g: 0.20, b: 0.52, a: 1))
+        case .customSolid:
+            let d = CustomBackgroundConfig()
+            return (d.color1, d.color1)
+        case .customGradient:
+            let d = CustomBackgroundConfig()
+            return (d.color1, d.color2)
+        case .customImage:
+            return (RGBAColor(r: 0.08, g: 0.09, b: 0.12, a: 1), RGBAColor(r: 0.12, g: 0.13, b: 0.18, a: 1))
         }
     }
 }

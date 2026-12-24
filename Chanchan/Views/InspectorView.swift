@@ -450,35 +450,93 @@ struct InspectorView: View {
             }
 
             studioCard(title: "Fondo", systemImage: "paintpalette") {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 8) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 8) {
                     ForEach(ViewportBackgroundStyle.allCases) { bg in
                         let selected = state.viewportBackground == bg
                         Button {
+                            state.recordUndoSnapshot()
                             state.viewportBackground = bg
                         } label: {
                             VStack(spacing: 4) {
                                 Group {
-                                    if bg.isTransparent {
+                                    switch bg {
+                                    case .transparent:
                                         CheckerboardView()
-                                    } else {
+                                    case .customSolid:
+                                        state.customBackground.color1.swiftUIColor
+                                    case .customGradient:
+                                        LinearGradient(colors: [state.customBackground.color1.swiftUIColor, state.customBackground.color2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                    case .customImage:
+                                        if let bgImg = state.backgroundImage {
+                                            Image(decorative: bgImg, scale: 1.0)
+                                                .resizable()
+                                                .aspectRatio(contentMode: .fill)
+                                        } else {
+                                            Color.secondary.opacity(0.25)
+                                                .overlay(Image(systemName: "photo").font(.caption2))
+                                        }
+                                    case .studioDark, .studioLight, .gradientIndigo, .gradientSunset:
                                         let (c1, c2) = bg.gradientColors
                                         LinearGradient(colors: [c1.swiftUIColor, c2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
                                     }
                                 }
-                                .frame(height: 30)
-                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                .frame(height: 28)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
                                         .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.18), lineWidth: selected ? 2 : 1)
                                 )
                                 Text(bg.title)
-                                    .font(.system(size: 9.5, weight: selected ? .semibold : .regular))
+                                    .font(.system(size: 9, weight: selected ? .semibold : .regular))
                                     .foregroundStyle(selected ? .primary : .secondary)
                                     .lineLimit(1)
                             }
                         }
                         .buttonStyle(.plain)
                     }
+                }
+
+                if state.viewportBackground == .customSolid {
+                    ColorPicker("Color sólido", selection: bgColorBinding(\.color1), supportsOpacity: false)
+                        .font(.caption)
+                } else if state.viewportBackground == .customGradient {
+                    HStack(spacing: 12) {
+                        ColorPicker("Inicio", selection: bgColorBinding(\.color1), supportsOpacity: false)
+                            .font(.caption)
+                        ColorPicker("Fin", selection: bgColorBinding(\.color2), supportsOpacity: false)
+                            .font(.caption)
+                    }
+                    sliderRow(
+                        label: "Ángulo",
+                        value: Binding(
+                            get: { Float(state.customBackground.gradientAngleDegrees) },
+                            set: { state.customBackground.gradientAngleDegrees = Double($0) }
+                        ),
+                        range: 0...360,
+                        format: "%.0f°"
+                    )
+                } else if state.viewportBackground == .customImage {
+                    HStack {
+                        Text(state.backgroundImageName)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer()
+                        Button("Elegir…") {
+                            state.requestOpenBackgroundImagePicker = true
+                        }
+                        .controlSize(.small)
+                    }
+                    sliderRow(
+                        label: "Desenfoque",
+                        value: Binding(
+                            get: { Float(state.customBackground.imageBlurRadius) },
+                            set: { state.customBackground.imageBlurRadius = Double($0) }
+                        ),
+                        range: 0...40,
+                        format: "%.0f px"
+                    )
                 }
             }
 
@@ -843,6 +901,22 @@ struct InspectorView: View {
         case .neonCyber: return Color(red: 0.86, green: 0.25, blue: 0.82)
         case .goldenSunset: return Color(red: 0.98, green: 0.56, blue: 0.26)
         }
+    }
+
+    private func bgColorBinding(_ keyPath: WritableKeyPath<CustomBackgroundConfig, RGBAColor>) -> Binding<Color> {
+        Binding(
+            get: { state.customBackground[keyPath: keyPath].swiftUIColor },
+            set: { newColor in
+                if let ns = NSColor(newColor).usingColorSpace(.sRGB) {
+                    state.customBackground[keyPath: keyPath] = RGBAColor(
+                        r: Double(ns.redComponent),
+                        g: Double(ns.greenComponent),
+                        b: Double(ns.blueComponent),
+                        a: 1.0
+                    )
+                }
+            }
+        )
     }
 
     private func rgbaBinding(_ keyPath: WritableKeyPath<VideoTextOverlayConfig, RGBAColor>) -> Binding<Color> {

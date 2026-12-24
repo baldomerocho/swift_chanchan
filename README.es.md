@@ -6,6 +6,14 @@ Una **alternativa open-source nativa para macOS a Rotato y AppMockUp Studio**, c
 
 > Chanchan es un proyecto open-source independiente y no está afiliado a Rotato ni a AppMockUp Studio.
 
+<p align="center">
+  <img src="docs/assets/hero-multi-device.png" alt="Escena 3D multi-dispositivo MacBook Pro 16 e iPhone 16 Pro en Chanchan" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero-demo.gif" alt="GIF animado de mockup 3D con títulos cinéticos hecho en Chanchan" width="600" />
+</p>
+
 ---
 
 ## Funcionalidades
@@ -41,11 +49,11 @@ Una **alternativa open-source nativa para macOS a Rotato y AppMockUp Studio**, c
 - **Barra de línea de tiempo flotante** con reproducción en tiempo real, scrubber manual y saltos rápidos `A`/`B`.
 - **Exportación determinista (`⌘⇧E`)** con `RealityRenderer` + Metal (`MSAA 4×`) y `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)** y **MOV ProRes 4444 con canal alfa transparente real** (`1080p`, `4K`, `9:16`, `1:1`). Se guarda dentro del archivo `.chan`.
 
-### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (`v0.8.0`)
+### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (`v1.0.0`)
 Binario nativo Swift compartido con el motor de Chanchan que expone **15 herramientas MCP** por `stdio` (JSON-RPC 2.0) y ejecución directa por terminal:
 - **Dispositivos:** `devices_list`, `device_capture`
 - **Proyectos `.chan`:** `project_create`, `project_inspect`
-- **Mockup 3D y Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (escenas multi-dispositivo `sceneComposition` + dispositivo/pantalla secundaria, todos los ejes de rotación y paneo X/Y/Z, 6 presets HDRI, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, multi-keyframe `keyframes`, títulos animados `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alfa)
+- **Mockup 3D y Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (escenas multi-dispositivo `sceneComposition`, fondos custom color/degradado/imagen con desenfoque, todos los ejes de rotación y paneo X/Y/Z, 6 presets HDRI, `environmentRotation` `0–360°`, `screenVideoPath`, multi-keyframe `keyframes`, títulos animados `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alfa y **GIF animado**)
 - **Modo Recolección + Agente:** `collector_add_capture`, `collector_update_item` (convierte notas rápidas en título + descripción), `collector_reorder`, `collector_generate_slides`
 - **Tiendas & Multi-idioma:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
 
@@ -68,6 +76,19 @@ Binario nativo Swift compartido con el motor de Chanchan que expone **15 herrami
 - **MacBook Pro 16" refinado:** base y tapa ultra-delgadas, aluminio real visible en el reposamanos, pozo de teclado negro mate empotrado, altavoces punteados, trackpad Force Touch con borde fino, pies de goma, bisagra discreta y apertura de 105°.
 - **Escenas 3D multi-dispositivo:** `Individual`, `Mac + iPhone`, `iPad + iPhone` e `iOS + Android` con dispositivo, acabado y captura independientes en viewport, PNG, video, `.chan` y MCP (`v0.8.0`).
 - **Inspector simplificado en 4 pestañas** (`Escena`, `Encuadre`, `Estudio`, `Video`) con tarjetas aireadas, swatches visuales de fondo e iluminación HDRI, y controles avanzados plegables para rotación/paneo X/Y/Z y títulos en video.
+
+### Fase 8 — Línea de Tiempo NLE, Fondos Custom, GIF Animado y 5 Plantillas
+- **Línea de tiempo clásica estilo editor (NLE)** (`VideoTimelineDockView`): barra de transporte, regla de tiempo (`0.5s`), cabezal arrastrable y 3 pistas visuales (*Cámara 3D* con diamantes arrastrables, *Títulos* con asas de recorte/deslizamiento y *Pantalla*).
+- **Fondos personalizados en 3D:** color sólido libre, degradado de 2 colores con ángulo e imagen propia con desenfoque gaussiano opcional, sincronizados 1:1 en viewport, PNG, video y GIF.
+- **Exportación a GIF animado** (`animatedGIF`) lista para READMEs de GitHub, Notion, X y Product Hunt.
+- **5 plantillas oficiales para Tiendas** (todas en Marco 2D por defecto): *Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo* e *iPad & Mac Pro*.
+
+### Fase 9 — Acabado v1.0.0 y Distribución
+- Icono oficial `AppIcon`, **Deshacer / Rehacer** (`⌘Z` / `⌘⇧Z`), menú **Abrir reciente** para proyectos `.chan` y empaquetado `.dmg` automatizado en [`scripts/package_release.sh`](scripts/package_release.sh).
+
+<p align="center">
+  <img src="docs/assets/store-showcase.png" alt="Ejemplo de captura App Store 6.9 hecha con Chanchan" width="240" />
+</p>
 
 ---
 

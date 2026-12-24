@@ -408,6 +408,8 @@ final class ChanchanToolEngine {
             codec = parsed
         } else if outputPath.lowercased().hasSuffix(".mov") {
             codec = .proRes4444Alpha
+        } else if outputPath.lowercased().hasSuffix(".gif") {
+            codec = .animatedGIF
         } else {
             codec = .h264MP4
         }
@@ -444,6 +446,8 @@ final class ChanchanToolEngine {
             secondaryFinish: scene.secondaryFinish,
             secondaryScreenImage: scene.secondaryScreenImage,
             background: background,
+            customBackground: scene.customBackground,
+            backgroundImage: scene.backgroundImage,
             animation: scene.animation,
             textOverlay: scene.textOverlay,
             codec: codec,
@@ -570,6 +574,23 @@ final class ChanchanToolEngine {
         }
         if let bg = parseBackground(stringArg(args, "background")) {
             scene.viewportBackground = bg
+        }
+        if let hex1 = stringArg(args, "customBgColor1"), let c1 = parseHexColor(hex1) {
+            scene.customBackground.color1 = c1
+        }
+        if let hex2 = stringArg(args, "customBgColor2"), let c2 = parseHexColor(hex2) {
+            scene.customBackground.color2 = c2
+        }
+        if let ang = doubleArg(args, "customBgAngle") {
+            scene.customBackground.gradientAngleDegrees = ang
+        }
+        if let blur = doubleArg(args, "backgroundBlur") {
+            scene.customBackground.imageBlurRadius = max(0, min(60, blur))
+        }
+        if let bgImgPath = stringArg(args, "backgroundImagePath"), !bgImgPath.isEmpty {
+            let url = URL(fileURLWithPath: expandPath(bgImgPath))
+            let cg = try ScreenTextureProvider.loadCGImage(from: url)
+            scene.setBackgroundImage(cg, name: url.lastPathComponent)
         }
         if let epStr = stringArg(args, "exportPreset"), let ep = ExportResolutionPreset(rawValue: epStr) {
             scene.exportPreset = ep

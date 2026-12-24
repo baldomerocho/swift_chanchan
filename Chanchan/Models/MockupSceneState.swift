@@ -35,6 +35,9 @@ final class MockupSceneState {
     var showShadow: Bool = true
     var screenContentMode: ScreenContentMode = .fill
     var viewportBackground: ViewportBackgroundStyle = .studioDark
+    var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
+    var backgroundImage: CGImage? = nil
+    var backgroundImageName: String = "Sin imagen"
     var exportPreset: ExportResolutionPreset = .mockupHD
 
     // 3D Animation & Video state
@@ -60,8 +63,100 @@ final class MockupSceneState {
     var showVideoExportSheet: Bool = false
     var requestOpenScreenPicker: Bool = false
     var requestOpenSecondaryScreenPicker: Bool = false
+    var requestOpenBackgroundImagePicker: Bool = false
     var requestOpenUSDZPicker: Bool = false
     var statusMessage: String?
+
+    // Lightweight Undo / Redo snapshot stack
+    private struct UndoSnapshot {
+        let composition: SceneCompositionPreset
+        let device: DeviceSpec
+        let finish: DeviceFinish
+        let secondaryDevice: DeviceSpec
+        let secondaryFinish: DeviceFinish
+        let cameraPose: CameraPose
+        let selectedPreset: CameraPreset?
+        let lightingPreset: StudioLightingPreset
+        let lightIntensity: Float
+        let environmentRotation: Float
+        let viewportBackground: ViewportBackgroundStyle
+        let customBackground: CustomBackgroundConfig
+        let animation: MockupAnimationConfig
+        let textOverlay: VideoTextOverlayConfig
+    }
+    private var undoStack: [UndoSnapshot] = []
+    private var redoStack: [UndoSnapshot] = []
+    var canUndo: Bool { !undoStack.isEmpty }
+    var canRedo: Bool { !redoStack.isEmpty }
+
+    private func makeSnapshot() -> UndoSnapshot {
+        UndoSnapshot(
+            composition: sceneComposition,
+            device: selectedDevice,
+            finish: selectedFinish,
+            secondaryDevice: secondaryDevice,
+            secondaryFinish: secondaryFinish,
+            cameraPose: cameraPose,
+            selectedPreset: selectedPreset,
+            lightingPreset: lightingPreset,
+            lightIntensity: lightIntensity,
+            environmentRotation: environmentRotation,
+            viewportBackground: viewportBackground,
+            customBackground: customBackground,
+            animation: animation,
+            textOverlay: textOverlay
+        )
+    }
+
+    func recordUndoSnapshot() {
+        undoStack.append(makeSnapshot())
+        if undoStack.count > 40 { undoStack.removeFirst() }
+        redoStack.removeAll()
+    }
+
+    private func applySnapshot(_ s: UndoSnapshot) {
+        let geoChanged = (sceneComposition != s.composition || selectedDevice.id != s.device.id || secondaryDevice.id != s.secondaryDevice.id)
+        let lightChanged = (lightingPreset != s.lightingPreset || lightIntensity != s.lightIntensity)
+        sceneComposition = s.composition
+        selectedDevice = s.device
+        selectedFinish = s.finish
+        secondaryDevice = s.secondaryDevice
+        secondaryFinish = s.secondaryFinish
+        cameraPose = s.cameraPose
+        selectedPreset = s.selectedPreset
+        lightingPreset = s.lightingPreset
+        lightIntensity = s.lightIntensity
+        environmentRotation = s.environmentRotation
+        viewportBackground = s.viewportBackground
+        customBackground = s.customBackground
+        animation = s.animation
+        textOverlay = s.textOverlay
+        if geoChanged { geometryRevision += 1 }
+        if lightChanged { lightingRevision += 1 }
+        materialRevision += 1
+    }
+
+    func undo() {
+        guard let prev = undoStack.popLast() else { return }
+        redoStack.append(makeSnapshot())
+        applySnapshot(prev)
+        statusMessage = "Deshecho"
+    }
+
+    func redo() {
+        guard let next = redoStack.popLast() else { return }
+        undoStack.append(makeSnapshot())
+        applySnapshot(next)
+        statusMessage = "Rehecho"
+    }
+
+    func setBackgroundImage(_ image: CGImage, name: String) {
+        recordUndoSnapshot()
+        backgroundImage = image
+        backgroundImageName = name
+        viewportBackground = .customImage
+        statusMessage = "Fondo: \(name)"
+    }
 
     init() {
         self.screenImage = ScreenTextureProvider.makeSampleScreenImage(for: selectedDevice)
@@ -73,6 +168,7 @@ final class MockupSceneState {
     }
 
     func selectComposition(_ preset: SceneCompositionPreset) {
+        recordUndoSnapshot()
         sceneComposition = preset
         switch preset {
         case .single:
@@ -141,6 +237,7 @@ final class MockupSceneState {
     }
 
     func selectDevice(_ device: DeviceSpec) {
+        recordUndoSnapshot()
         selectedDevice = device
         customUSDZURL = nil
         if let firstFinish = device.finishes.first {
@@ -154,6 +251,7 @@ final class MockupSceneState {
     }
 
     func selectFinish(_ finish: DeviceFinish) {
+        recordUndoSnapshot()
         selectedFinish = finish
         materialRevision += 1
     }
@@ -195,6 +293,7 @@ final class MockupSceneState {
     }
 
     func apply(preset: CameraPreset) {
+        recordUndoSnapshot()
         selectedPreset = preset
         cameraPose = preset.pose
     }
@@ -226,6 +325,7 @@ final class MockupSceneState {
     }
 
     func resetPan() {
+        recordUndoSnapshot()
         selectedPreset = nil
         cameraPose.panX = 0
         cameraPose.panY = 0
@@ -233,6 +333,7 @@ final class MockupSceneState {
     }
 
     func updateLighting(preset: StudioLightingPreset) {
+        recordUndoSnapshot()
         lightingPreset = preset
         lightingRevision += 1
     }
@@ -240,6 +341,7 @@ final class MockupSceneState {
     // MARK: - 3D Animation Controls
 
     func applyAnimationPreset(_ preset: AnimationMotionPreset) {
+        recordUndoSnapshot()
         animation = preset.makeConfig()
         animationProgress = 0.0
         showAnimationTimeline = true
@@ -275,6 +377,7 @@ final class MockupSceneState {
     }
 
     func addKeyframeAtCurrentTime() {
+        recordUndoSnapshot()
         var wps = animation.effectiveKeyframes
         let t = max(0.0, min(1.0, animationProgress))
         let label = String(format: "%.1fs", t * animation.duration)
@@ -296,6 +399,7 @@ final class MockupSceneState {
     }
 
     func removeKeyframe(id: UUID) {
+        recordUndoSnapshot()
         var wps = animation.effectiveKeyframes
         guard wps.count > 2 else { return }
         wps.removeAll { $0.id == id }

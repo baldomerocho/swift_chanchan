@@ -71,7 +71,7 @@ final class ChanchanMCPServer {
                     ],
                     "serverInfo": [
                         "name": "chanchan-mcp",
-                        "version": "0.8.0"
+                        "version": "1.0.0"
                     ]
                 ]
             ]
@@ -344,7 +344,12 @@ final class ChanchanMCPServer {
                     "glassReflectionEnabled": prop("boolean", "Reflejo de cristal."),
                     "glassReflectionStrength": prop("number", "Intensidad de reflejo (0–1)."),
                     "showShadow": prop("boolean", "Sombra de contacto."),
-                    "background": enumProp(backgrounds, "Fondo (transparent, studioDark, studioLight, gradientIndigo, gradientSunset)."),
+                    "background": enumProp(backgrounds, "Fondo (transparent, studioDark, studioLight, gradientIndigo, gradientSunset, customSolid, customGradient, customImage)."),
+                    "customBgColor1": prop("string", "Color hex #RRGGBB para customSolid o inicio de customGradient."),
+                    "customBgColor2": prop("string", "Color hex #RRGGBB para fin de customGradient."),
+                    "customBgAngle": prop("number", "Ángulo en grados para customGradient (0–360)."),
+                    "backgroundImagePath": prop("string", "Ruta a una imagen de fondo personalizada."),
+                    "backgroundBlur": prop("number", "Desenfoque gaussiano en px para backgroundImagePath (0–40)."),
                     "exportPreset": enumProp(exportPresets, "Preset de resolución."),
                     "width": prop("integer", "Ancho exacto en píxeles (sobrescribe exportPreset)."),
                     "height": prop("integer", "Alto exacto en píxeles (sobrescribe exportPreset)."),
@@ -377,11 +382,16 @@ final class ChanchanMCPServer {
                     "duration": prop("number", "Duración del video en segundos (ej. 3.0)."),
                     "fps": prop("integer", "Fotogramas por segundo (30 o 60)."),
                     "pingPong": prop("boolean", "true para animación ida y vuelta."),
-                    "codec": enumProp(videoCodecs, "Códec y contenedor: h264MP4, hevcMP4 o proRes4444Alpha (transparente)."),
+                    "codec": enumProp(videoCodecs, "Códec y contenedor: h264MP4, hevcMP4, proRes4444Alpha (transparente) o animatedGIF."),
                     "resolution": enumProp(videoResolutions, "Resolución estándar: hd1080p, uhd4K, verticalReels o square1080."),
                     "width": prop("integer", "Ancho exacto en píxeles (sobrescribe resolution)."),
                     "height": prop("integer", "Alto exacto en píxeles (sobrescribe resolution)."),
                     "background": enumProp(backgrounds, "Fondo del video (usa transparent con proRes4444Alpha)."),
+                    "customBgColor1": prop("string", "Color hex #RRGGBB para fondo personalizado."),
+                    "customBgColor2": prop("string", "Segundo color hex #RRGGBB para degradado personalizado."),
+                    "customBgAngle": prop("number", "Ángulo en grados del degradado personalizado."),
+                    "backgroundImagePath": prop("string", "Imagen de fondo personalizada."),
+                    "backgroundBlur": prop("number", "Desenfoque gaussiano en px para imagen de fondo."),
                     "lightingPreset": enumProp(lightingPresets, "Escenario de difusores HDRI."),
                     "environmentRotation": prop("number", "Ángulo de rotación de los reflejos HDRI en grados (0 a 360)."),
                     "lightIntensity": prop("number", "Intensidad de luz."),
