@@ -336,6 +336,10 @@ final class CaptureCollectorState {
         if let firstPlatform = items.first?.platform {
             if firstPlatform == .android && project.targetStore.platform != .android {
                 project.targetStore = .googlePlayPhone
+            } else if firstPlatform == .ipad && project.targetStore.platform != .ipad {
+                project.targetStore = .appStoreIPad13
+            } else if firstPlatform == .macos && project.targetStore.platform != .macos {
+                project.targetStore = .macAppStore
             } else if firstPlatform == .ios && project.targetStore.platform != .ios {
                 project.targetStore = .appStore69
             }

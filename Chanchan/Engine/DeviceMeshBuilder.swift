@@ -10,8 +10,9 @@ enum DeviceMeshBuilder {
 
     private static var brushedMetalRoughnessTexture: TextureResource?
     private static var frostedGlassRoughnessTexture: TextureResource?
+    private static var macKeyboardDeckTexture: TextureResource?
 
-    /// Generates and caches subtle procedural PBR roughness maps (brushed titanium & frosted satin glass).
+    /// Generates and caches subtle procedural PBR roughness maps (brushed titanium, frosted glass, and MacBook keyboard deck).
     static func prepareSharedTextures() async {
         if brushedMetalRoughnessTexture == nil,
            let cg = makeBrushedMetalRoughnessCGImage(size: 256) {
@@ -29,6 +30,14 @@ enum DeviceMeshBuilder {
                 options: .init(semantic: .raw)
             )
         }
+        if macKeyboardDeckTexture == nil,
+           let cg = makeMacKeyboardDeckCGImage(width: 512, height: 320) {
+            macKeyboardDeckTexture = try? await TextureResource(
+                image: cg,
+                withName: "chanchan_mac_keyboard_deck",
+                options: .init(semantic: .color)
+            )
+        }
     }
 
     /// Builds a complete procedural 3D smartphone (iOS or Android) with realistic corners,
@@ -39,6 +48,15 @@ enum DeviceMeshBuilder {
         screenMaterial: RealityKit.Material,
         clayColor: RGBAColor? = nil
     ) throws -> Entity {
+        if spec.formFactor == .laptop {
+            return try buildProceduralLaptop(
+                spec: spec,
+                finish: finish,
+                screenMaterial: screenMaterial,
+                clayColor: clayColor
+            )
+        }
+
         let root = Entity()
         root.name = "chanchan_device_root"
 
@@ -103,13 +121,17 @@ enum DeviceMeshBuilder {
         // 5. Front camera cutout & earpiece micro-slit — skip on clean Clay mode for minimal aesthetic
         if !isClay {
             addFrontCutout(to: root, spec: spec)
-            addEarpieceSlit(to: root, spec: spec)
+            if spec.formFactor == .phone {
+                addEarpieceSlit(to: root, spec: spec)
+            }
         }
 
         // 6. Side hardware buttons, antenna bands & bottom USB-C / speaker hardware
         addSideButtons(to: root, spec: spec, material: frameMat, includeCameraControl: !isClay)
         if !isClay {
-            addAntennaBands(to: root, spec: spec)
+            if spec.formFactor == .phone {
+                addAntennaBands(to: root, spec: spec)
+            }
             addBottomHardware(to: root, spec: spec, frameMat: frameMat)
         }
 
@@ -118,6 +140,170 @@ enum DeviceMeshBuilder {
             try addRearCameraModule(to: root, spec: spec, finish: finish, frameMat: frameMat)
         }
 
+        return root
+    }
+
+    private static func buildProceduralLaptop(
+        spec: DeviceSpec,
+        finish: DeviceFinish,
+        screenMaterial: RealityKit.Material,
+        clayColor: RGBAColor?
+    ) throws -> Entity {
+        let root = Entity()
+        root.name = "chanchan_device_root"
+
+        let isClay = clayColor != nil
+        let frameMat = clayColor.map { makeClayMaterial(color: $0) } ?? makeFrameMaterial(finish: finish)
+        let bezelMat = clayColor.map { makeClayMaterial(color: $0) } ?? makeGlossyBlackMaterial(roughness: 0.14)
+
+        // 1. Aluminum unibody base deck (horizontal plane)
+        let deckDepth: Float = 0.124
+        let deckThickness: Float = 0.0064
+        let baseY: Float = -0.056
+        let baseZ: Float = 0.012
+        let baseMesh = try makeExtrudedRoundedRectMesh(
+            name: "chanchan_laptop_base",
+            width: spec.width,
+            height: deckDepth,
+            depth: deckThickness,
+            cornerRadius: 0.0075,
+            bevel: 0.0011
+        )
+        let baseEntity = ModelEntity(mesh: baseMesh, materials: [frameMat])
+        baseEntity.name = "chanchan_laptop_base"
+        baseEntity.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
+        baseEntity.position = SIMD3<Float>(0, baseY, baseZ)
+        root.addChild(baseEntity)
+
+        // 2. Top deck keyboard well + Force Touch trackpad plate
+        let topPlateMesh = try makeRoundedPlateMesh(
+            name: "mac_top_deck",
+            width: spec.width - 0.008,
+            height: deckDepth - 0.008,
+            cornerRadius: 0.005,
+            facingForward: true
+        )
+        let topDeckMat: RealityKit.Material
+        if let clay = clayColor {
+            topDeckMat = makeClayMaterial(color: RGBAColor(r: max(0, clay.r - 0.05), g: max(0, clay.g - 0.05), b: max(0, clay.b - 0.05), a: clay.a))
+        } else if let deckTex = macKeyboardDeckTexture {
+            var mat = PhysicallyBasedMaterial()
+            mat.baseColor = .init(tint: .white, texture: .init(deckTex))
+            mat.metallic = .init(floatLiteral: 0.35)
+            mat.roughness = .init(floatLiteral: 0.42)
+            topDeckMat = mat
+        } else {
+            topDeckMat = makeGlossyBlackMaterial(roughness: 0.45)
+        }
+        let topPlate = ModelEntity(mesh: topPlateMesh, materials: [topDeckMat])
+        topPlate.orientation = simd_quatf(angle: -.pi * 0.5, axis: [1, 0, 0])
+        topPlate.position = SIMD3<Float>(0, baseY + deckThickness * 0.5 + 0.00018, baseZ)
+        root.addChild(topPlate)
+
+        if !isClay {
+            let darkMat = makeGlossyBlackMaterial(roughness: 0.45)
+            // Front thumb-scoop notch
+            let scoop = ModelEntity(
+                mesh: MeshResource.generateBox(width: 0.022, height: 0.0022, depth: 0.0012, cornerRadius: 0.0005),
+                materials: [darkMat]
+            )
+            scoop.position = SIMD3<Float>(0, baseY + 0.0014, baseZ + deckDepth * 0.5 - 0.0002)
+            root.addChild(scoop)
+
+            // Side ports (MagSafe + 2x USB-C left, HDMI + USB-C right)
+            let halfW = spec.width * 0.5 + 0.00008
+            for zOff: Float in [-0.032, -0.021, -0.011] {
+                let port = ModelEntity(mesh: MeshResource.generateBox(width: 0.0003, height: 0.0016, depth: 0.0046, cornerRadius: 0.0006), materials: [darkMat])
+                port.position = SIMD3<Float>(-halfW, baseY, baseZ + zOff)
+                root.addChild(port)
+            }
+            for zOff: Float in [-0.030, -0.016] {
+                let port = ModelEntity(mesh: MeshResource.generateBox(width: 0.0003, height: 0.0018, depth: 0.0062, cornerRadius: 0.0006), materials: [darkMat])
+                port.position = SIMD3<Float>(halfW, baseY, baseZ + zOff)
+                root.addChild(port)
+            }
+        }
+
+        // 3. Hinge clutch barrel along rear edge
+        let hingeMat = clayColor.map { makeClayMaterial(color: $0) } ?? makeGlossyBlackMaterial(roughness: 0.35)
+        let hinge = ModelEntity(
+            mesh: .generateCylinder(height: spec.width * 0.80, radius: 0.0032),
+            materials: [hingeMat]
+        )
+        hinge.orientation = simd_quatf(angle: .pi * 0.5, axis: [0, 0, 1])
+        hinge.position = SIMD3<Float>(0, baseY + deckThickness * 0.5 + 0.0003, baseZ - deckDepth * 0.5 + 0.005)
+        root.addChild(hinge)
+
+        // 4. Display lid assembly tilted ~99° open for ideal hero visibility
+        let lidPivot = Entity()
+        lidPivot.name = "chanchan_laptop_lid_pivot"
+        lidPivot.position = SIMD3<Float>(0, baseY + deckThickness * 0.5 + 0.0005, baseZ - deckDepth * 0.5 + 0.003)
+        lidPivot.orientation = simd_quatf(angle: -0.15, axis: [1, 0, 0])
+
+        let lidCenterY = spec.height * 0.5 + 0.002
+        let lidMesh = try makeExtrudedRoundedRectMesh(
+            name: chassisEntityName,
+            width: spec.width,
+            height: spec.height,
+            depth: spec.depth,
+            cornerRadius: spec.cornerRadius,
+            bevel: 0.0007
+        )
+        let lidEntity = ModelEntity(mesh: lidMesh, materials: [frameMat])
+        lidEntity.name = chassisEntityName
+        lidEntity.position = SIMD3<Float>(0, lidCenterY, 0)
+        lidPivot.addChild(lidEntity)
+
+        let bezelInset: Float = 0.0012
+        let frontBezelMesh = try makeRoundedPlateMesh(
+            name: "mac_front_bezel",
+            width: spec.width - bezelInset * 2,
+            height: spec.height - bezelInset * 2,
+            cornerRadius: max(0.001, spec.cornerRadius - bezelInset),
+            facingForward: true
+        )
+        let frontBezel = ModelEntity(mesh: frontBezelMesh, materials: [bezelMat])
+        frontBezel.position = SIMD3<Float>(0, lidCenterY, spec.depth * 0.5 + 0.0002)
+        lidPivot.addChild(frontBezel)
+
+        let screenMesh = try makeRoundedPlateMesh(
+            name: screenEntityName,
+            width: spec.screenWidth,
+            height: spec.screenHeight,
+            cornerRadius: spec.screenCornerRadius,
+            facingForward: true
+        )
+        let screenEntity = ModelEntity(mesh: screenMesh, materials: [screenMaterial])
+        screenEntity.name = screenEntityName
+        screenEntity.position = SIMD3<Float>(0, lidCenterY + 0.001, spec.depth * 0.5 + 0.00042)
+        lidPivot.addChild(screenEntity)
+
+        if !isClay {
+            // Centered MacBook Pro camera notch at top edge of display
+            let notchW: Float = 0.0175
+            let notchH: Float = 0.0038
+            if let notchMesh = try? makeRoundedPlateMesh(
+                name: "mac_notch",
+                width: notchW,
+                height: notchH,
+                cornerRadius: 0.0010,
+                facingForward: true
+            ) {
+                let notch = ModelEntity(mesh: notchMesh, materials: [makeGlossyBlackMaterial(roughness: 0.05)])
+                notch.position = SIMD3<Float>(0, lidCenterY + 0.001 + spec.screenHeight * 0.5 - notchH * 0.5 + 0.0003, spec.depth * 0.5 + 0.00060)
+                lidPivot.addChild(notch)
+
+                let lens = ModelEntity(
+                    mesh: .generateCylinder(height: 0.0002, radius: 0.00095),
+                    materials: [makeCoatedLensMaterial()]
+                )
+                lens.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
+                lens.position = SIMD3<Float>(0, lidCenterY + 0.001 + spec.screenHeight * 0.5 - notchH * 0.5 + 0.0003, spec.depth * 0.5 + 0.00072)
+                lidPivot.addChild(lens)
+            }
+        }
+
+        root.addChild(lidPivot)
         return root
     }
 
@@ -169,6 +355,9 @@ enum DeviceMeshBuilder {
 
         if let chassis = root.findEntity(named: chassisEntityName) as? ModelEntity {
             chassis.model?.materials = [frameMat]
+        }
+        if let laptopBase = root.findEntity(named: "chanchan_laptop_base") as? ModelEntity {
+            laptopBase.model?.materials = [frameMat]
         }
         if let back = root.findEntity(named: backGlassEntityName) as? ModelEntity {
             back.model?.materials = [backMat]
@@ -361,6 +550,58 @@ enum DeviceMeshBuilder {
         )
     }
 
+    private static func makeMacKeyboardDeckCGImage(width: Int, height: Int) -> CGImage? {
+        let cs = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+
+        let w = CGFloat(width), h = CGFloat(height)
+        ctx.setFillColor(CGColor(srgbRed: 0.24, green: 0.25, blue: 0.28, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+
+        // Speaker grilles flanking keyboard well
+        let wellRect = CGRect(x: w * 0.13, y: h * 0.44, width: w * 0.74, height: h * 0.47)
+        ctx.setFillColor(CGColor(srgbRed: 0.06, green: 0.06, blue: 0.075, alpha: 1))
+        ctx.addPath(CGPath(roundedRect: wellRect, cornerWidth: 8, cornerHeight: 8, transform: nil))
+        ctx.fillPath()
+
+        // Staggered keycap rows inside well
+        let rows = 6
+        let rowGap: CGFloat = 4
+        let keyH = (wellRect.height - 14 - CGFloat(rows - 1) * rowGap) / CGFloat(rows)
+        ctx.setFillColor(CGColor(srgbRed: 0.11, green: 0.115, blue: 0.13, alpha: 1))
+        for r in 0..<rows {
+            let cols = r == 0 ? 14 : (r == 5 ? 9 : 13)
+            let colGap: CGFloat = 4
+            let keyW = (wellRect.width - 14 - CGFloat(cols - 1) * colGap) / CGFloat(cols)
+            let ky = wellRect.minY + 7 + CGFloat(r) * (keyH + rowGap)
+            for c in 0..<cols {
+                let kx = wellRect.minX + 7 + CGFloat(c) * (keyW + colGap)
+                ctx.addPath(CGPath(roundedRect: CGRect(x: kx, y: ky, width: keyW, height: keyH), cornerWidth: 2.5, cornerHeight: 2.5, transform: nil))
+                ctx.fillPath()
+            }
+        }
+
+        // Subtle Force Touch trackpad rectangle
+        let tpRect = CGRect(x: w * 0.30, y: h * 0.04, width: w * 0.40, height: h * 0.34)
+        ctx.setFillColor(CGColor(srgbRed: 0.21, green: 0.22, blue: 0.25, alpha: 1))
+        ctx.addPath(CGPath(roundedRect: tpRect, cornerWidth: 10, cornerHeight: 10, transform: nil))
+        ctx.fillPath()
+        ctx.setStrokeColor(CGColor(srgbRed: 0.14, green: 0.145, blue: 0.165, alpha: 1))
+        ctx.setLineWidth(1.5)
+        ctx.addPath(CGPath(roundedRect: tpRect, cornerWidth: 10, cornerHeight: 10, transform: nil))
+        ctx.strokePath()
+
+        return ctx.makeImage()
+    }
+
     // MARK: - Device Details
 
     private static func addFrontCutout(to root: Entity, spec: DeviceSpec) {
@@ -408,6 +649,21 @@ enum DeviceMeshBuilder {
             lens.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
             lens.position = SIMD3<Float>(0, spec.screenHeight * 0.5 - 0.0054, zFront + 0.00004)
             root.addChild(lens)
+
+        case .macNotch:
+            let notchW: Float = 0.0175
+            let notchH: Float = 0.0038
+            if let notchMesh = try? makeRoundedPlateMesh(
+                name: "mac_notch",
+                width: notchW,
+                height: notchH,
+                cornerRadius: 0.0010,
+                facingForward: true
+            ) {
+                let notch = ModelEntity(mesh: notchMesh, materials: [blackMat])
+                notch.position = SIMD3<Float>(0, spec.screenHeight * 0.5 - notchH * 0.5, zFront)
+                root.addChild(notch)
+            }
 
         case .none:
             break
@@ -471,29 +727,45 @@ enum DeviceMeshBuilder {
         tongue.position = SIMD3<Float>(0, bottomY - 0.00003, 0)
         root.addChild(tongue)
 
-        // Flanking speaker grille holes (right side 5 holes, left side 3 holes + mic pinhole)
-        for i in 0..<5 {
-            let hole = ModelEntity(
-                mesh: .generateCylinder(height: 0.00028, radius: 0.00052),
+        // Flanking speaker grille holes (quad speakers for tablet, dual bottom for phone)
+        if spec.formFactor == .tablet {
+            let topY = spec.height * 0.5 + 0.00005
+            for yEdge in [bottomY, topY] {
+                for side: Float in [-1, 1] {
+                    for i in 0..<5 {
+                        let hole = ModelEntity(
+                            mesh: .generateCylinder(height: 0.00028, radius: 0.00062),
+                            materials: [darkCavityMat]
+                        )
+                        hole.position = SIMD3<Float>(side * (0.022 + Float(i) * 0.0034), yEdge, 0)
+                        root.addChild(hole)
+                    }
+                }
+            }
+        } else {
+            for i in 0..<5 {
+                let hole = ModelEntity(
+                    mesh: .generateCylinder(height: 0.00028, radius: 0.00052),
+                    materials: [darkCavityMat]
+                )
+                hole.position = SIMD3<Float>(0.0095 + Float(i) * 0.0021, bottomY, 0)
+                root.addChild(hole)
+            }
+            for i in 0..<3 {
+                let hole = ModelEntity(
+                    mesh: .generateCylinder(height: 0.00028, radius: 0.00052),
+                    materials: [darkCavityMat]
+                )
+                hole.position = SIMD3<Float>(-0.0095 - Float(i) * 0.0021, bottomY, 0)
+                root.addChild(hole)
+            }
+            let micHole = ModelEntity(
+                mesh: .generateCylinder(height: 0.00028, radius: 0.00034),
                 materials: [darkCavityMat]
             )
-            hole.position = SIMD3<Float>(0.0095 + Float(i) * 0.0021, bottomY, 0)
-            root.addChild(hole)
+            micHole.position = SIMD3<Float>(-0.0178, bottomY, 0)
+            root.addChild(micHole)
         }
-        for i in 0..<3 {
-            let hole = ModelEntity(
-                mesh: .generateCylinder(height: 0.00028, radius: 0.00052),
-                materials: [darkCavityMat]
-            )
-            hole.position = SIMD3<Float>(-0.0095 - Float(i) * 0.0021, bottomY, 0)
-            root.addChild(hole)
-        }
-        let micHole = ModelEntity(
-            mesh: .generateCylinder(height: 0.00028, radius: 0.00034),
-            materials: [darkCavityMat]
-        )
-        micHole.position = SIMD3<Float>(-0.0178, bottomY, 0)
-        root.addChild(micHole)
     }
 
     private static func addSideButtons(
@@ -546,6 +818,21 @@ enum DeviceMeshBuilder {
             // Power + Volume rocker on right edge
             addButton(name: "power", sideX: halfW + protrude * 0.35, y: spec.height * 0.18, height: 0.011)
             addButton(name: "vol_rocker", sideX: halfW + protrude * 0.35, y: spec.height * 0.04, height: 0.023)
+
+        case .ipad:
+            // Top power button + upper-right volume buttons
+            let topBtn = ModelEntity(
+                mesh: MeshResource.generateBox(width: 0.013, height: protrude * 2, depth: buttonDepth, cornerRadius: 0.0005),
+                materials: [material]
+            )
+            topBtn.name = "chanchan_button_power"
+            topBtn.position = SIMD3<Float>(spec.width * 0.32, spec.height * 0.5 + protrude * 0.35, 0)
+            root.addChild(topBtn)
+            addButton(name: "vol_up", sideX: halfW + protrude * 0.35, y: spec.height * 0.34, height: 0.011)
+            addButton(name: "vol_down", sideX: halfW + protrude * 0.35, y: spec.height * 0.25, height: 0.011)
+
+        case .macos:
+            break
         }
     }
 
@@ -719,6 +1006,37 @@ enum DeviceMeshBuilder {
                 flashRadius: 0.0020,
                 lidarRadius: 0.0016
             )
+
+        case .ipadProDual:
+            let plateauSize: Float = 0.028
+            let plateauDepth: Float = 0.0014
+            let plateauMesh = try makeExtrudedRoundedRectMesh(
+                name: "ipad_cam_plateau",
+                width: plateauSize,
+                height: plateauSize,
+                depth: plateauDepth,
+                cornerRadius: 0.0065,
+                bevel: 0.00035
+            )
+            let plateau = ModelEntity(mesh: plateauMesh, materials: [frameMat])
+            plateau.name = "chanchan_cam_accent_plateau"
+            let cx: Float = spec.width * 0.5 - plateauSize * 0.5 - 0.006
+            let cy: Float = spec.height * 0.5 - plateauSize * 0.5 - 0.006
+            plateau.position = SIMD3<Float>(cx, cy, zBack - plateauDepth * 0.5)
+            root.addChild(plateau)
+
+            let lz = zBack - plateauDepth - 0.0008
+            addLens(at: SIMD3<Float>(cx + 0.0062, cy + 0.0064, lz), outerRadius: 0.0056, height: 0.0016)
+            addLens(at: SIMD3<Float>(cx + 0.0062, cy - 0.0064, lz), outerRadius: 0.0056, height: 0.0016)
+            addFlashAndLidar(
+                flashPos: SIMD3<Float>(cx - 0.0062, cy + 0.0064, zBack - plateauDepth - 0.00018),
+                lidarPos: SIMD3<Float>(cx - 0.0062, cy - 0.0064, zBack - plateauDepth - 0.00018),
+                flashRadius: 0.0024,
+                lidarRadius: 0.0024
+            )
+
+        case .none:
+            break
         }
     }
 

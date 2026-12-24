@@ -3,6 +3,8 @@ import AppKit
 
 enum DevicePlatform: String, CaseIterable, Identifiable, Codable, Sendable {
     case ios = "iOS"
+    case ipad = "iPadOS"
+    case macos = "macOS"
     case android = "Android"
 
     var id: String { rawValue }
@@ -10,14 +12,23 @@ enum DevicePlatform: String, CaseIterable, Identifiable, Codable, Sendable {
     var symbolName: String {
         switch self {
         case .ios: return "iphone"
+        case .ipad: return "ipad"
+        case .macos: return "laptopcomputer"
         case .android: return "smartphone"
         }
     }
 }
 
+enum DeviceFormFactor: String, Codable, Sendable {
+    case phone
+    case tablet
+    case laptop
+}
+
 enum ScreenCutoutStyle: String, Sendable {
     case dynamicIsland
     case punchHole
+    case macNotch
     case none
 }
 
@@ -25,6 +36,8 @@ enum RearCameraLayout: String, Sendable {
     case iphoneTriple
     case pixelVisor
     case galaxyVertical
+    case ipadProDual
+    case none
 }
 
 struct DeviceFinish: Identifiable, Hashable, Sendable {
@@ -101,6 +114,24 @@ struct DeviceFinish: Identifiable, Hashable, Sendable {
         metallic: 0.88,
         roughness: 0.26
     )
+
+    static let spaceBlack = DeviceFinish(
+        id: "space-black",
+        name: "Negro Espacial",
+        frameColor: RGBAColor(r: 0.15, g: 0.15, b: 0.17, a: 1.0),
+        backColor: RGBAColor(r: 0.13, g: 0.13, b: 0.15, a: 1.0),
+        metallic: 0.88,
+        roughness: 0.25
+    )
+
+    static let silverAluminum = DeviceFinish(
+        id: "silver-aluminum",
+        name: "Plata",
+        frameColor: RGBAColor(r: 0.81, g: 0.82, b: 0.84, a: 1.0),
+        backColor: RGBAColor(r: 0.83, g: 0.84, b: 0.86, a: 1.0),
+        metallic: 0.90,
+        roughness: 0.22
+    )
 }
 
 struct RGBAColor: Hashable, Codable, Sendable {
@@ -127,7 +158,8 @@ struct DeviceSpec: Identifiable, Hashable, Sendable {
     let name: String
     let subtitle: String
     let platform: DevicePlatform
-    /// Physical outer dimensions in meters.
+    var formFactor: DeviceFormFactor = .phone
+    /// Physical outer dimensions in normalized studio meters.
     let width: Float
     let height: Float
     let depth: Float
@@ -199,9 +231,49 @@ struct DeviceSpec: Identifiable, Hashable, Sendable {
         finishes: [.titaniumSilverBlue, .blackTitanium, .naturalTitanium]
     )
 
+    static let ipadPro13 = DeviceSpec(
+        id: "ipad-pro-13",
+        name: "iPad Pro 13\"",
+        subtitle: "13\" M4 · 2064×2752",
+        platform: .ipad,
+        formFactor: .tablet,
+        width: 0.1207,
+        height: 0.1577,
+        depth: 0.0044,
+        cornerRadius: 0.0076,
+        bezel: 0.0048,
+        screenCornerRadius: 0.0042,
+        screenPixelWidth: 2064,
+        screenPixelHeight: 2752,
+        cutout: .none,
+        rearCamera: .ipadProDual,
+        finishes: [.spaceBlack, .silverAluminum]
+    )
+
+    static let macbookPro16 = DeviceSpec(
+        id: "macbook-pro-16",
+        name: "MacBook Pro 16\"",
+        subtitle: "16.2\" · 3456×2234",
+        platform: .macos,
+        formFactor: .laptop,
+        width: 0.1850,
+        height: 0.1260,
+        depth: 0.0036,
+        cornerRadius: 0.0062,
+        bezel: 0.0042,
+        screenCornerRadius: 0.0036,
+        screenPixelWidth: 3456,
+        screenPixelHeight: 2234,
+        cutout: .macNotch,
+        rearCamera: .none,
+        finishes: [.spaceBlack, .silverAluminum]
+    )
+
     static let catalog: [DeviceSpec] = [
         .iphone16Pro,
         .pixel9Pro,
-        .galaxyS25Ultra
+        .galaxyS25Ultra,
+        .ipadPro13,
+        .macbookPro16
     ]
 }

@@ -577,7 +577,14 @@ final class ChanchanToolEngine {
         let cg = try ScreenTextureProvider.loadCGImage(from: url)
 
         let spec = stringArg(args, "suggestedDeviceId").flatMap { id in DeviceSpec.catalog.first(where: { $0.id == id }) } ?? .iphone16Pro
-        let platform: DevicePlatform = (stringArg(args, "platform")?.lowercased() == "android") ? .android : spec.platform
+        let platform: DevicePlatform
+        switch stringArg(args, "platform")?.lowercased() {
+        case "android": platform = .android
+        case "ipados", "ipad": platform = .ipad
+        case "macos", "mac": platform = .macos
+        case "ios": platform = .ios
+        default: platform = spec.platform
+        }
 
         ctx.collector.appendCapturedImage(
             cg,

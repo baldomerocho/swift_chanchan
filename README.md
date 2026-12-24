@@ -1,51 +1,68 @@
-# Chanchan — Mockup 3D & Store Screenshot Studio (macOS / Swift)
+**English** | [Español](README.es.md)
 
-Aplicación nativa de macOS construida con **Swift 6 + SwiftUI + RealityKit + Metal** para crear mockups 3D de dispositivos iOS/Android y diseñar/exportar capturas profesionales en lote para **App Store** y **Google Play**.
+# Chanchan — Native macOS 3D Mockup & Store Screenshot Studio
 
-## Funcionalidades actuales
+An open-source, native macOS **alternative to Rotato and AppMockUp Studio**, built with **Swift 6 + SwiftUI + RealityKit + Metal**. Create photorealistic 3D mockups and animated videos for **iPhone, iPad, Mac, and Android**, design multi-slide **App Store / Mac App Store / Google Play** screenshot sets, capture live screens directly from USB devices and simulators, and automate entire workflows through a native CLI and **MCP Server**.
 
-### Fase 1 — Mockup Studio 3D
-- **Viewport 3D interactivo (`RealityView`)** con órbita, zoom por scroll/trackpad, 6 presets de cámara y encuadre WYSIWYG 1:1 con la resolución de salida.
-- **Dispositivos iOS y Android procedurales** (`iPhone 16 Pro`, `Pixel 9 Pro`, `Galaxy S25 Ultra`) + importación de modelos `.usdz` externos.
-- **Carpa de difusores HDRI 32-bit float** (`EnvironmentResource`) para reflejos suaves y realistas en pantalla, cristal trasero y marco metálico.
-- **Exportación offscreen PNG (`RealityRenderer` + Metal)** en espacio `sRGB` con **MSAA 4× + 2× SSAA** y canal alfa transparente real.
-- **Drag & Drop nativo AppKit** desde Finder/navegador y pegar capturas con `⌘V`.
+> Chanchan is an independent open-source project and is not affiliated with Rotato or AppMockUp Studio.
 
-### Fase 2 — Compositor Multi-Slide para App Store & Google Play
-- Editor multi-slide con **Marco 2D vectorial** ultra-rápido por defecto (y opción bajo confirmación a **3D Realista** y **3D Clay Mate**).
-- 5 temas editoriales (*Editorial Suizo*, *Color Vivo*, *Fintech Serif*, *Carbono Pro*, *Panorámico*), 6 familias tipográficas con resaltado inline `*palabra*`, motivos gráficos limpios (incluyendo onda panorámica continua entre slides) y **Vista Galería**.
-- **Exportación en lote** para App Store 6.9"/6.5" y Google Play 9:16/QHD/Feature con prefijo personalizable de carpetas y archivos.
+---
 
-### Fase 3A — Proyectos `.chan`, Multi-idioma y Plantillas
-- **Proyectos `.chan`** (paquete `project.json` + `assets/*.png`, `⌘S` / `⌘⇧S` / `⌘O` y apertura desde Finder).
-- **Multi-idioma** por proyecto (`es`, `en`, `pt`, `fr`, `de`, `it`, `ja`) con textos y capturas opcionales por idioma y exportación en lote por idioma + tienda.
-- **Sección de Plantillas (`⌘3` / `⌘4`)** con plantilla editorial oficial y guardado de plantillas personalizadas.
+## Features
 
-### Fase 3B — Modo Recolección y Captura Directa (iPhone USB / Simulator / Android ADB)
-- **Captura en vivo** desde **iPhone/iPad físico por USB** (nativo con `CoreMediaIO` + `AVFoundation`), **Simuladores iOS** (`xcrun simctl`) y **Android físicos o emuladores** (`adb`), con monitor en vivo, animación de flash y sonido nativo de obturador.
-  > **Nota (iPhone físico por USB):** la primera vez que captures desde un iPhone o iPad físico conectado por USB, macOS te pedirá confirmar el permiso de **Cámara** para leer la señal de pantalla USB (es el mecanismo estándar de `CoreMediaIO` que usa QuickTime Player).
-- **Flujo rápido en 3 pasos:** 1) mirar el monitor en vivo y capturar (`⌘⇧C`) → 2) redactar *Título y descripción* (navegando con `Tab`) o *Nota rápida* y ordenar la secuencia → 3) elegir la plantilla al final para generar los slides en Marco 2D. Todo se guarda dentro del paquete `.chan`.
+### Phase 1 — 3D Mockup Studio
+- **Interactive 3D Viewport (`RealityView`)** with orbit, scroll/pinch zoom, 6 camera presets, and exact 1:1 WYSIWYG framing matching the output aspect ratio.
+- **Procedural 3D devices** (`iPhone 16 Pro`, `Pixel 9 Pro`, `Galaxy S25 Ultra`, `iPad Pro 13" M4`, `MacBook Pro 16"`) plus custom `.usdz` model import.
+- **Offscreen Metal rendering (`RealityRenderer`)** in `sRGB` with **MSAA 4× + 2× SSAA** and true alpha transparency (`PNG`, `JPEG`, `HEIC`, `TIFF`).
+- **Native AppKit Drag & Drop** from Finder or browsers, plus paste from clipboard (`⌘V`).
 
-### Fase 3C — Animación 3D y Exportación a Video
-- **5 presets de movimiento 3D:** *Giro Hero*, *Zoom Dramático*, *Flotación*, *Vuelta 360°* e *Isométrico*, además de keyframes personalizados (**Fijar Inicio** → **Fijar Fin**).
-- **5 curvas suaves predefinidas:** *Ease In-Out (Cubic)*, *Desaceleración (Expo Out)*, *Rebote suave (Spring)*, *Flotación (Sine)* y *Lineal*, con duración ajustable (1–10s), 30/60 FPS y modo **Ida y vuelta (Loop)**.
-- **Barra de línea de tiempo flotante** en el viewport 3D con reproducción en tiempo real, scrubber manual y saltos rápidos A/B.
-- **Exportación determinista a video (`⌘⇧E`)** con `RealityRenderer` + Metal (MSAA 4×) y `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)** y **MOV ProRes 4444 con canal alfa transparente real** en 1080p, 4K, 9:16 Reels y 1:1. La configuración de animación se guarda dentro del archivo `.chan`.
+### Phase 2 — Multi-Slide Store Screenshot Composer
+- Fast **2D vector frame** by default (with an explicit confirmation dialog before switching slides to **3D Realistic** or **3D Clay Matte**).
+- 5 editorial themes (*Editorial Suizo*, *Color Vivo*, *Fintech Serif*, *Carbono Pro*, *Panorámico*), 6 macOS font families with inline `*word*` accent highlighting, clean geometric motifs (including a continuous panoramic wave), and **Gallery View**.
+- **Batch export** with customizable folder/file prefixes for:
+  - **App Store 6.9"** (`1320 × 2868`), **App Store 6.5"** (`1284 × 2778`)
+  - **App Store iPad 13"** (`2064 × 2752`)
+  - **Mac App Store** (`2880 × 1800`)
+  - **Google Play 9:16** (`1080 × 1920`), **QHD** (`1440 × 2560`), **Feature Graphic** (`1024 × 500`)
 
-### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (para Agentes de IA)
-Binario nativo Swift compartido con el motor de Chanchan que expone **15 herramientas MCP** (`v0.5.0`) por `stdio` (JSON-RPC 2.0) y ejecución directa por terminal:
-- **Dispositivos:** `devices_list`, `device_capture`
-- **Proyectos `.chan`:** `project_create`, `project_inspect`
-- **Mockup 3D (todos los ejes, formatos, reflejos HDRI y video):** `mockup3d_configure`, `mockup3d_render` (`png` / `jpeg` / `heic` / `tiff`), `mockup3d_render_video` (MP4 H.264/HEVC y MOV ProRes 4444 transparente) — soporta `environmentRotation` (`0–360°`), 6 presets HDRI y `screenVideoPath` (`videoTime` para fotograma fijo)
-- **Modo Recolección + Agente:** `collector_add_capture`, `collector_update_item` (el agente lee tus notas rápidas y redacta título + descripción), `collector_reorder` (define posiciones finales), `collector_generate_slides`
-- **Tiendas & Multi-idioma:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
+### Phase 3A — `.chan` Projects, Multi-Language & Templates
+- **`.chan` package format** (`project.json` + `assets/*.png`, `⌘S` / `⌘⇧S` / `⌘O` and Finder double-click).
+- **Multi-language projects** (`es`, `en`, `pt`, `fr`, `de`, `it`, `ja`) with localized copy, optional per-language screenshots, and organized batch export folders.
+- **Templates Gallery** with built-in editorial template and custom `.chantemplate` saving.
 
-### Fase 4 — Realismo de Hardware, Escenarios HDRI y Video en Pantalla
-- **Texturas PBR procedurales y micro-detalles:** chasis con rugosidad de titanio cepillado, cristal trasero esmerilado satinado, óptica multicapa con iris y aro especular zafiro, flash LED, LiDAR/sensor AF, auricular superior, bandas de antena, puerto USB-C inferior con rejillas de altavoz/micrófono y botón *Camera Control* en iPhone 16 Pro.
-- **6 escenarios HDRI 32-bit float + ángulo de reflejos:** añade *Loft Arquitectónico*, *Neón Controlado* y *Hora Dorada* junto al slider **Ángulo de reflejos (`0–360°`)** sincronizado en tiempo real en viewport, PNG y video (`inheritsRotation = true`).
-- **Video en pantalla:** arrastra o importa archivos `MP4`, `MOV` o `M4V` en la pantalla del Mockup 3D para previsualizar en bucle (`VideoMaterial`) y exportar videos con sincronización determinista fotograma a fotograma.
+### Phase 3B — Capture Collector Mode (iPhone USB / Simulator / Android ADB)
+- **Live device capture** from **physical USB iPhone/iPad** (native `CoreMediaIO` + `AVFoundation`), **iOS/iPadOS Simulators** (`xcrun simctl`), and **physical/emulated Android** (`adb`), with live preview, shutter flash animation, and native shutter sound.
+  > **Note (physical iPhone/iPad via USB):** the first time you capture from a physical iPhone or iPad connected via USB, macOS will ask for **Camera** permission to read the USB screen feed (the same standard `CoreMediaIO` mechanism used by QuickTime Player).
+- **3-step workflow:** 1) monitor & capture (`⌘⇧C`) → 2) write *Title & Description* (`Tab` navigation) or leave a *Quick Note* and reorder → 3) pick a template at the end to generate 2D-framed slides.
 
-#### Configuración MCP (`mcp_config.json` / Claude Desktop / Cursor / Antigravity)
+### Phase 3C — 3D Animation & Video Export
+- **5 motion presets** (*Hero Reveal*, *Dramatic Zoom*, *Gentle Float*, *Turntable 360°*, *Isometric Sweep*) + custom **Start / End** camera keyframes.
+- **5 smooth easing curves** (*Ease In-Out Cubic*, *Expo Out*, *Soft Spring*, *Sine*, *Linear*), duration (`1–10s`), `30/60 FPS`, and **Ping-Pong Loop**.
+- **Floating timeline bar** with live playback, scrubber, and `A`/`B` jumps.
+- **Deterministic frame-by-frame export (`⌘⇧E`)** via `RealityRenderer` + Metal (`MSAA 4×`) → `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)**, and **MOV ProRes 4444 with real alpha transparency** (`1080p`, `4K`, `9:16`, `1:1`). Saved inside `.chan`.
+
+### Phase 3D — CLI (`chanchan-cli`) & MCP Server (`v0.6.0`)
+Native Swift binary sharing Chanchan's core engine, exposing **15 JSON-RPC 2.0 MCP tools** over `stdio` and direct CLI invocation:
+- **Devices:** `devices_list`, `device_capture`
+- **Projects:** `project_create`, `project_inspect`
+- **3D Mockups & Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (all rotation axes, 6 HDRI presets, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alpha)
+- **Collector Mode + Agent Authoring:** `collector_add_capture`, `collector_update_item` (turn raw user notes into store titles/descriptions), `collector_reorder`, `collector_generate_slides`
+- **Stores & Multi-Language:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
+
+### Phase 4 — Hardware PBR Realism, 6 HDRI Studios & Video-on-Screen
+- **Procedural PBR roughness maps & micro-details:** brushed titanium frame, satin frosted back glass, multi-layer sapphire camera optics with iris & specular collar, LED flash, LiDAR/AF sensor, earpiece slit, antenna bands, bottom USB-C cavity with speaker/mic grilles, and iPhone 16 Pro *Camera Control* button.
+- **6 procedural 32-bit float HDRI studios:** *Studio Soft*, *Dramatic Rim*, *Clean Daylight*, *Architectural Loft* (2×2 mullioned window), *Controlled Neon* (cyan/magenta/violet), and *Golden Sunset*.
+- **Real-time Reflection Angle (`0–360°`)** using `inheritsRotation = true` with 1:1 parity across `RealityView`, `OffscreenRenderer`, and `VideoExporter`.
+- **Video-on-Screen (`VideoMaterial`):** drop or pick `MP4`, `MOV`, or `M4V` recordings for muted looping playback in the viewport and frame-synced deterministic video export with optical glass reflections preserved.
+
+### Phase 5 — Multi-Device Studio (iPad Pro 13" M4 & MacBook Pro 16")
+- **iPad Pro 13" (M4)** in procedural 3D & 2D (quad speakers, top power button, dual rear camera plateau with LiDAR & flash, *Space Black* / *Silver*, adaptive 2-column iPadOS sample UI).
+- **MacBook Pro 16"** in procedural 3D & 2D (unibody aluminum deck, procedural keyboard & Force Touch trackpad, hinge barrel, front thumb-scoop, side MagSafe/USB-C/HDMI ports, centered display notch, wide 2D aluminum base lip, adaptive 16:10 macOS studio window sample UI).
+- **New store presets:** `App Store iPad 13"` (`2064 × 2752`) and `Mac App Store` (`2880 × 1800`).
+
+---
+
+## MCP Configuration (`mcp_config.json` / Claude Desktop / Cursor / Antigravity)
 
 ```json
 {
@@ -58,28 +75,24 @@ Binario nativo Swift compartido con el motor de Chanchan que expone **15 herrami
 }
 ```
 
-#### Uso rápido desde CLI
+## Build & Run
+
+Requirements: **macOS 15+**, **Xcode 16+/26+**, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
-# Compilar la app y el CLI/MCP en Release
 xcodegen generate
-xcodebuild -project Chanchan.xcodeproj -scheme chanchan-cli -configuration Release -derivedDataPath .build/DerivedData build
-xcodebuild -project Chanchan.xcodeproj -scheme Chanchan -configuration Release -derivedDataPath .build/DerivedData build
 
-# Ejemplos CLI
+# Build CLI / MCP server (Release)
+xcodebuild -project Chanchan.xcodeproj -scheme chanchan-cli -configuration Release -derivedDataPath .build/DerivedData build
+
+# Build & launch Chanchan.app (Release)
+xcodebuild -project Chanchan.xcodeproj -scheme Chanchan -configuration Release -derivedDataPath .build/DerivedData build
+open .build/DerivedData/Build/Products/Release/Chanchan.app
+
+# Quick CLI examples
 ./.build/DerivedData/Build/Products/Release/chanchan-cli devices
-./.build/DerivedData/Build/Products/Release/chanchan-cli call mockup3d_render '{"outputPath":"/tmp/hero.jpg","deviceId":"iphone-16-pro","yaw":-25,"pitch":8,"roll":5,"format":"jpeg"}'
+./.build/DerivedData/Build/Products/Release/chanchan-cli call mockup3d_render '{"outputPath":"/tmp/hero.jpg","deviceId":"macbook-pro-16","finishId":"silver-aluminum","lightingPreset":"architecturalLoft","environmentRotation":45,"format":"jpeg"}'
 ./.build/DerivedData/Build/Products/Release/chanchan-cli call mockup3d_render_video '{"outputPath":"/tmp/hero.mp4","deviceId":"iphone-16-pro","animationPreset":"heroReveal","easing":"easeOutExpo","duration":3.0,"fps":30,"codec":"h264MP4"}'
 ```
 
-Consulta el historial de fases y estado completo en [ROADMAP.md](ROADMAP.md).
-
-## Compilar y ejecutar
-
-Requisitos: macOS 15+, Xcode 16+/26+, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-
-```bash
-xcodegen generate
-xcodebuild -project Chanchan.xcodeproj -scheme Chanchan -configuration Release -derivedDataPath .build/DerivedData build
-open .build/DerivedData/Build/Products/Release/Chanchan.app
-```
+See [ROADMAP.md](ROADMAP.md) for the complete development history.

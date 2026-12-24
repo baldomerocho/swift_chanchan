@@ -28,3 +28,11 @@
   - Control deslizante **Ángulo de reflejos** (`0–360°`) en tiempo real con `inheritsRotation = true` y paridad 1:1 en `RealityView`, `OffscreenRenderer` y `VideoExporter`.
 - [x] **Video en pantalla (`VideoMaterial`) y exportación sincronizada** *(completado)*
   - Arrastrar o elegir videos `MP4`/`MOV`/`M4V` en la pantalla del dispositivo con reproducción en bucle silenciado en el viewport y extracción determinista fotograma a fotograma en exportaciones de video (`screenVideoPath` en CLI/MCP).
+
+## Fase 5 — Catálogo Multi-Dispositivo (iPad Pro 13" M4 + MacBook Pro 16")
+- [x] **iPad Pro 13" (M4) en 3D y 2D** *(completado)*
+  - Altavoces cuádruples, botón superior, módulo doble de cámara con LiDAR y flash, acabados *Negro Espacial* / *Plata* y UI de ejemplo iPadOS a 2 columnas.
+- [x] **MacBook Pro 16" en 3D y 2D** *(completado)*
+  - Base unibody de aluminio con teclado procedural y trackpad Force Touch, bisagra, muesca frontal, puertos MagSafe/USB-C/HDMI, pantalla 16:10 con notch, labio metálico en Marco 2D y UI de ejemplo macOS.
+- [x] **Presets App Store iPad 13" (`2064×2752`) y Mac App Store (`2880×1800`)** *(completado)*
+  - Integrados en el compositor de tiendas, exportación por lotes, auto-detección en Recolección y servidor MCP (`v0.6.0`).

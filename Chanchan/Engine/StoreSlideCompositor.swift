@@ -370,12 +370,21 @@ final class StoreSlideCompositor {
         isLandscape: Bool
     ) {
         let spec = slide.deviceSpec
-        let deviceAspect = CGFloat(spec.width / spec.height)
-        let frameRect = computeDeviceRect(for: slide, deviceAspect: deviceAspect, in: canvas, isLandscape: isLandscape)
+        let isLaptop = spec.formFactor == .laptop
+        let deviceAspect = isLaptop ? CGFloat(spec.width * 1.12 / (spec.height * 1.08)) : CGFloat(spec.width / spec.height)
+        let fullRect = computeDeviceRect(for: slide, deviceAspect: deviceAspect, in: canvas, isLandscape: isLandscape)
+        let frameRect: CGRect
+        if isLaptop {
+            let lidW = fullRect.width / 1.12
+            let lidH = fullRect.height * 0.90
+            frameRect = CGRect(x: fullRect.midX - lidW * 0.5, y: fullRect.minY, width: lidW, height: lidH)
+        } else {
+            frameRect = fullRect
+        }
 
         let cornerRatio = CGFloat(spec.cornerRadius / spec.width)
         let outerRadius = frameRect.width * cornerRatio
-        let bezelW = frameRect.width * CGFloat(spec.bezel / spec.width) * 1.35
+        let bezelW = frameRect.width * CGFloat(spec.bezel / spec.width) * (spec.formFactor == .phone ? 1.35 : 1.05)
         let screenRect = frameRect.insetBy(dx: bezelW, dy: bezelW)
         let screenRadius = max(4, outerRadius - bezelW * 0.85)
 
@@ -495,6 +504,12 @@ final class StoreSlideCompositor {
                 width: d,
                 height: d
             ))
+        case .macNotch:
+            let notchW = screenRect.width * 0.12
+            let notchH = screenRect.height * 0.032
+            let notchRect = CGRect(x: screenRect.midX - notchW * 0.5, y: screenRect.minY, width: notchW, height: notchH)
+            ctx.addPath(CGPath(roundedRect: notchRect, cornerWidth: notchH * 0.28, cornerHeight: notchH * 0.28, transform: nil))
+            ctx.fillPath()
         case .none:
             break
         }
@@ -504,6 +519,23 @@ final class StoreSlideCompositor {
         ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.22))
         ctx.setLineWidth(max(1.5, frameRect.width * 0.004))
         ctx.strokePath()
+
+        // MacBook Pro wide metallic aluminum base lip beneath the display lid
+        if isLaptop {
+            let baseH = max(8, fullRect.height * 0.085)
+            let baseRect = CGRect(x: fullRect.minX, y: frameRect.maxY - baseH * 0.12, width: fullRect.width, height: baseH)
+            let basePath = CGPath(roundedRect: baseRect, cornerWidth: baseH * 0.45, cornerHeight: baseH * 0.45, transform: nil)
+            ctx.addPath(basePath)
+            ctx.setFillColor(slide.finish.frameColor.cgColor)
+            ctx.fillPath()
+            // Thumb scoop recess in center of base lip
+            let scoopW = baseRect.width * 0.14
+            let scoopH = baseH * 0.36
+            let scoopRect = CGRect(x: baseRect.midX - scoopW * 0.5, y: baseRect.minY, width: scoopW, height: scoopH)
+            ctx.addPath(CGPath(roundedRect: scoopRect, cornerWidth: scoopH * 0.5, cornerHeight: scoopH * 0.5, transform: nil))
+            ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.32))
+            ctx.fillPath()
+        }
     }
 
     // MARK: - Layout Math (Aspect-Aware & Zero Clipping!)

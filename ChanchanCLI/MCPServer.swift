@@ -71,7 +71,7 @@ final class ChanchanMCPServer {
                     ],
                     "serverInfo": [
                         "name": "chanchan-mcp",
-                        "version": "0.5.0"
+                        "version": "0.6.0"
                     ]
                 ]
             ]
@@ -338,7 +338,7 @@ final class ChanchanMCPServer {
                     "projectPath": prop("string", "Ruta al proyecto .chan."),
                     "imagePath": prop("string", "Ruta a la imagen PNG/JPG/HEIC."),
                     "sourceName": prop("string", "Nombre descriptivo opcional."),
-                    "platform": enumProp(["iOS", "Android"], "Plataforma de la captura."),
+                    "platform": enumProp(["iOS", "Android", "iPadOS", "macOS"], "Plataforma de la captura."),
                     "suggestedDeviceId": enumProp(deviceIds, "Marco de dispositivo sugerido."),
                     "note": prop("string", "Nota rápida del usuario."),
                     "headline": prop("string", "Título redactado (admite *palabra* para acento)."),

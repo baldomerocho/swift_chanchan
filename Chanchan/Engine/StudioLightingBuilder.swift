@@ -398,12 +398,31 @@ enum StudioLightingBuilder {
         mat.color = .init(tint: .white, texture: .init(shadowTexture))
         mat.blending = .transparent(opacity: .init(scale: 0.72))
 
-        let planeWidth = max(0.11, device.width * 1.85)
-        let planeDepth = max(0.08, device.width * 1.15)
-        let mesh = MeshResource.generatePlane(width: planeWidth, depth: planeDepth)
+        let planeWidth: Float
+        let planeDepth: Float
+        let posY: Float
+        let posZ: Float
+        switch device.formFactor {
+        case .laptop:
+            planeWidth = device.width * 1.38
+            planeDepth = 0.175
+            posY = -0.068
+            posZ = 0.010
+        case .tablet:
+            planeWidth = device.width * 1.45
+            planeDepth = device.width * 0.85
+            posY = -(device.height * 0.5 + 0.018)
+            posZ = 0
+        case .phone:
+            planeWidth = max(0.11, device.width * 1.85)
+            planeDepth = max(0.08, device.width * 1.15)
+            posY = -(device.height * 0.5 + 0.016)
+            posZ = 0
+        }
 
+        let mesh = MeshResource.generatePlane(width: planeWidth, depth: planeDepth)
         let model = ModelEntity(mesh: mesh, materials: [mat])
-        model.position = SIMD3<Float>(0, -(device.height * 0.5 + 0.016), 0)
+        model.position = SIMD3<Float>(0, posY, posZ)
         shadowEntity.addChild(model)
         return shadowEntity
     }

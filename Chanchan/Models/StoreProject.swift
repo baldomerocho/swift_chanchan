@@ -59,6 +59,8 @@ struct LocalizedSlideCopy: Equatable, Codable, Sendable {
 enum StorePlatformPreset: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {
     case appStore69
     case appStore65
+    case appStoreIPad13
+    case macAppStore
     case googlePlayPhone
     case googlePlayQHD
     case googlePlayFeature
@@ -69,6 +71,8 @@ enum StorePlatformPreset: String, CaseIterable, Identifiable, Hashable, Codable,
         switch self {
         case .appStore69: return "App Store 6.9\""
         case .appStore65: return "App Store 6.5\""
+        case .appStoreIPad13: return "App Store iPad 13\""
+        case .macAppStore: return "Mac App Store"
         case .googlePlayPhone: return "Google Play 9:16"
         case .googlePlayQHD: return "Google Play QHD"
         case .googlePlayFeature: return "Google Play Feature"
@@ -79,6 +83,8 @@ enum StorePlatformPreset: String, CaseIterable, Identifiable, Hashable, Codable,
         switch self {
         case .appStore69: return "AppStore_6.9_1320x2868"
         case .appStore65: return "AppStore_6.5_1284x2778"
+        case .appStoreIPad13: return "AppStore_iPad13_2064x2752"
+        case .macAppStore: return "MacAppStore_2880x1800"
         case .googlePlayPhone: return "GooglePlay_Phone_1080x1920"
         case .googlePlayQHD: return "GooglePlay_QHD_1440x2560"
         case .googlePlayFeature: return "GooglePlay_Feature_1024x500"
@@ -89,6 +95,8 @@ enum StorePlatformPreset: String, CaseIterable, Identifiable, Hashable, Codable,
         switch self {
         case .appStore69: return 1320
         case .appStore65: return 1284
+        case .appStoreIPad13: return 2064
+        case .macAppStore: return 2880
         case .googlePlayPhone: return 1080
         case .googlePlayQHD: return 1440
         case .googlePlayFeature: return 1024
@@ -99,6 +107,8 @@ enum StorePlatformPreset: String, CaseIterable, Identifiable, Hashable, Codable,
         switch self {
         case .appStore69: return 2868
         case .appStore65: return 2778
+        case .appStoreIPad13: return 2752
+        case .macAppStore: return 1800
         case .googlePlayPhone: return 1920
         case .googlePlayQHD: return 2560
         case .googlePlayFeature: return 500
@@ -120,6 +130,8 @@ enum StorePlatformPreset: String, CaseIterable, Identifiable, Hashable, Codable,
     var platform: DevicePlatform {
         switch self {
         case .appStore69, .appStore65: return .ios
+        case .appStoreIPad13: return .ipad
+        case .macAppStore: return .macos
         case .googlePlayPhone, .googlePlayQHD, .googlePlayFeature: return .android
         }
     }

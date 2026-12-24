@@ -6,6 +6,8 @@ enum ExportResolutionPreset: String, CaseIterable, Identifiable, Codable, Sendab
     case square2K
     case appStore69
     case appStore65
+    case appStoreIPad13
+    case macAppStore
     case googlePlayPhone
     case googlePlayFeature
 
@@ -18,6 +20,8 @@ enum ExportResolutionPreset: String, CaseIterable, Identifiable, Codable, Sendab
         case .square2K: return "Redes / Cuadrado (1:1)"
         case .appStore69: return "App Store 6.9\""
         case .appStore65: return "App Store 6.5\""
+        case .appStoreIPad13: return "App Store iPad 13\""
+        case .macAppStore: return "Mac App Store (16:10)"
         case .googlePlayPhone: return "Google Play 9:16"
         case .googlePlayFeature: return "Google Play Feature"
         }
@@ -30,6 +34,8 @@ enum ExportResolutionPreset: String, CaseIterable, Identifiable, Codable, Sendab
         case .square2K: return 2048
         case .appStore69: return 1320
         case .appStore65: return 1284
+        case .appStoreIPad13: return 2064
+        case .macAppStore: return 2880
         case .googlePlayPhone: return 1080
         case .googlePlayFeature: return 1024
         }
@@ -42,6 +48,8 @@ enum ExportResolutionPreset: String, CaseIterable, Identifiable, Codable, Sendab
         case .square2K: return 2048
         case .appStore69: return 2868
         case .appStore65: return 2778
+        case .appStoreIPad13: return 2752
+        case .macAppStore: return 1800
         case .googlePlayPhone: return 1920
         case .googlePlayFeature: return 500
         }

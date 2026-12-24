@@ -196,8 +196,14 @@ enum ScreenTextureProvider {
         )
     }
 
-    /// Procedurally renders a sleek default mobile UI screenshot so the app looks great on launch.
+    /// Procedurally renders a sleek default UI screenshot tailored to phone, iPad, or MacBook Pro.
     static func makeSampleScreenImage(for device: DeviceSpec) -> CGImage? {
+        if device.formFactor == .laptop {
+            return makeSampleMacScreenImage()
+        } else if device.formFactor == .tablet {
+            return makeSampleIPadScreenImage()
+        }
+
         let w = 900
         let h = Int(round(CGFloat(w) / device.screenAspectRatio))
         let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
@@ -348,6 +354,104 @@ enum ScreenTextureProvider {
             color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.82)
         )
 
+        return ctx.makeImage()
+    }
+
+    private static func makeSampleIPadScreenImage() -> CGImage? {
+        let w = 1200, h = 1600
+        let cs = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(h)); ctx.scaleBy(x: 1, y: -1)
+        let bg: [CGColor] = [CGColor(srgbRed: 0.05, green: 0.07, blue: 0.14, alpha: 1), CGColor(srgbRed: 0.09, green: 0.08, blue: 0.20, alpha: 1)]
+        if let g = CGGradient(colorsSpace: cs, colors: bg as CFArray, locations: [0, 1]) {
+            ctx.drawLinearGradient(g, start: .zero, end: CGPoint(x: w, y: h), options: [])
+        }
+        func card(_ r: CGRect, _ rad: CGFloat, _ c: CGColor) {
+            ctx.addPath(CGPath(roundedRect: r, cornerWidth: rad, cornerHeight: rad, transform: nil))
+            ctx.setFillColor(c); ctx.fillPath()
+        }
+        // Left iPadOS sidebar
+        card(CGRect(x: 28, y: 56, width: 280, height: h - 96), 28, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.06))
+        drawText("9:41", in: ctx, at: CGPoint(x: 52, y: 20), fontSize: 24, weight: .semibold, color: .white)
+        drawText("Chanchan", in: ctx, at: CGPoint(x: 58, y: 96), fontSize: 36, weight: .bold, color: .white)
+        for i in 0..<5 {
+            let sel = i == 0
+            card(CGRect(x: 48, y: 170 + i * 68, width: 240, height: 52), 14, CGColor(srgbRed: sel ? 0.36 : 1, green: sel ? 0.48 : 1, blue: 1, alpha: sel ? 0.30 : 0.06))
+        }
+        // Main canvas
+        drawText("iPadOS STUDIO", in: ctx, at: CGPoint(x: 344, y: 84), fontSize: 20, weight: .bold, color: NSColor(srgbRed: 0.62, green: 0.78, blue: 1, alpha: 1))
+        drawText("Productividad en 13\"", in: ctx, at: CGPoint(x: 344, y: 118), fontSize: 52, weight: .bold, color: .white)
+        let hero = CGRect(x: 344, y: 210, width: 820, height: 420)
+        card(hero, 36, CGColor(srgbRed: 0.28, green: 0.40, blue: 0.96, alpha: 0.95))
+        drawText("RENDERIZADO METAL", in: ctx, at: CGPoint(x: 384, y: 256), fontSize: 22, weight: .bold, color: NSColor(white: 1, alpha: 0.8))
+        drawText("2064 × 2752 px", in: ctx, at: CGPoint(x: 384, y: 294), fontSize: 58, weight: .bold, color: .white)
+        let bars: [CGFloat] = [70, 115, 92, 160, 128, 195, 164, 224, 180]
+        for (idx, bh) in bars.enumerated() {
+            card(CGRect(x: 384 + CGFloat(idx) * 76, y: 585 - bh, width: 52, height: bh), 12, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: idx == 7 ? 0.95 : 0.42))
+        }
+        // 2x2 metric grid
+        let titles = [("Exportación", "PNG Alfa"), ("Estudios HDRI", "6 Escenas"), ("Animación 3D", "60 FPS"), ("MCP Server", "15 Tools")]
+        for (idx, item) in titles.enumerated() {
+            let col = CGFloat(idx % 2), row = CGFloat(idx / 2)
+            let r = CGRect(x: 344 + col * 422, y: 668 + row * 280, width: 398, height: 248)
+            card(r, 32, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.08))
+            drawText(item.0, in: ctx, at: CGPoint(x: r.minX + 34, y: r.minY + 38), fontSize: 24, weight: .medium, color: NSColor(white: 1, alpha: 0.65))
+            drawText(item.1, in: ctx, at: CGPoint(x: r.minX + 34, y: r.minY + 96), fontSize: 48, weight: .bold, color: .white)
+        }
+        card(CGRect(x: CGFloat(w - 380) * 0.5, y: CGFloat(h - 32), width: 380, height: 10), 5, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.8))
+        return ctx.makeImage()
+    }
+
+    private static func makeSampleMacScreenImage() -> CGImage? {
+        let w = 1600, h = 1034
+        let cs = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(h)); ctx.scaleBy(x: 1, y: -1)
+        let bg: [CGColor] = [CGColor(srgbRed: 0.06, green: 0.08, blue: 0.16, alpha: 1), CGColor(srgbRed: 0.16, green: 0.10, blue: 0.28, alpha: 1), CGColor(srgbRed: 0.05, green: 0.06, blue: 0.10, alpha: 1)]
+        if let g = CGGradient(colorsSpace: cs, colors: bg as CFArray, locations: [0, 0.5, 1]) {
+            ctx.drawLinearGradient(g, start: .zero, end: CGPoint(x: w, y: h), options: [])
+        }
+        func rect(_ r: CGRect, _ rad: CGFloat, _ c: CGColor) {
+            ctx.addPath(CGPath(roundedRect: r, cornerWidth: rad, cornerHeight: rad, transform: nil))
+            ctx.setFillColor(c); ctx.fillPath()
+        }
+        // macOS menu bar
+        rect(CGRect(x: 0, y: 0, width: w, height: 34), 0, CGColor(srgbRed: 0.05, green: 0.05, blue: 0.07, alpha: 0.72))
+        drawText("Chanchan   Archivo   Edición   Cámara   Ventana", in: ctx, at: CGPoint(x: 24, y: 8), fontSize: 16, weight: .medium, color: NSColor(white: 1, alpha: 0.9))
+        // Floating Studio Window
+        let win = CGRect(x: 78, y: 74, width: w - 156, height: h - 148)
+        rect(win, 20, CGColor(srgbRed: 0.08, green: 0.09, blue: 0.13, alpha: 0.95))
+        // Traffic light buttons
+        for (i, rgb) in [(0.98, 0.37, 0.34), (0.98, 0.74, 0.18), (0.16, 0.78, 0.35)].enumerated() {
+            ctx.setFillColor(CGColor(srgbRed: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1))
+            ctx.fillEllipse(in: CGRect(x: win.minX + 20 + CGFloat(i) * 22, y: win.minY + 18, width: 13, height: 13))
+        }
+        // Left sidebar, center canvas, right inspector
+        rect(CGRect(x: win.minX + 18, y: win.minY + 56, width: 250, height: win.height - 74), 14, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.06))
+        drawText("Proyectos", in: ctx, at: CGPoint(x: win.minX + 38, y: win.minY + 80), fontSize: 22, weight: .bold, color: .white)
+        for i in 0..<5 {
+            rect(CGRect(x: win.minX + 34, y: win.minY + 130 + CGFloat(i) * 58, width: 218, height: 42), 10, CGColor(srgbRed: i == 1 ? 0.38 : 1, green: i == 1 ? 0.50 : 1, blue: 1, alpha: i == 1 ? 0.32 : 0.06))
+        }
+        let hero = CGRect(x: win.minX + 292, y: win.minY + 56, width: 820, height: 460)
+        rect(hero, 22, CGColor(srgbRed: 0.25, green: 0.38, blue: 0.94, alpha: 0.92))
+        drawText("MAC APP STORE STUDIO", in: ctx, at: CGPoint(x: hero.minX + 40, y: hero.minY + 42), fontSize: 20, weight: .bold, color: NSColor(white: 1, alpha: 0.8))
+        drawText("Mockups 3D · 4K 60 FPS", in: ctx, at: CGPoint(x: hero.minX + 40, y: hero.minY + 80), fontSize: 52, weight: .bold, color: .white)
+        let bars: [CGFloat] = [80, 120, 96, 168, 134, 210, 178, 240, 198, 220]
+        for (idx, bh) in bars.enumerated() {
+            rect(CGRect(x: hero.minX + 42 + CGFloat(idx) * 74, y: hero.maxY - 38 - bh, width: 48, height: bh), 10, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: idx == 7 ? 0.96 : 0.42))
+        }
+        for i in 0..<2 {
+            let r = CGRect(x: hero.minX + CGFloat(i) * 422, y: hero.maxY + 24, width: 398, height: 242)
+            rect(r, 18, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.08))
+            drawText(i == 0 ? "ProRes 4444" : "MCP Automation", in: ctx, at: CGPoint(x: r.minX + 30, y: r.minY + 46), fontSize: 38, weight: .bold, color: .white)
+            drawText(i == 0 ? "Canal alfa real" : "15 herramientas JSON-RPC", in: ctx, at: CGPoint(x: r.minX + 30, y: r.minY + 114), fontSize: 22, weight: .regular, color: NSColor(white: 1, alpha: 0.68))
+        }
+        rect(CGRect(x: win.maxX - 310, y: win.minY + 56, width: 292, height: win.height - 74), 14, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.06))
+        drawText("Inspector", in: ctx, at: CGPoint(x: win.maxX - 288, y: win.minY + 80), fontSize: 22, weight: .bold, color: .white)
+        for i in 0..<6 {
+            rect(CGRect(x: win.maxX - 288, y: win.minY + 140 + CGFloat(i) * 90, width: 248, height: 14), 7, CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.14))
+            rect(CGRect(x: win.maxX - 288, y: win.minY + 140 + CGFloat(i) * 90, width: 120 + CGFloat((i * 37) % 110), height: 14), 7, CGColor(srgbRed: 0.44, green: 0.62, blue: 1, alpha: 0.72))
+        }
         return ctx.makeImage()
     }
 

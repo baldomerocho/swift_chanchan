@@ -23,7 +23,11 @@ struct ConnectedMobileDevice: Identifiable, Hashable, Sendable {
         let lower = name.lowercased()
         switch platform {
         case .ios:
-            return .iphone16Pro
+            return lower.contains("ipad") ? .ipadPro13 : .iphone16Pro
+        case .ipad:
+            return .ipadPro13
+        case .macos:
+            return .macbookPro16
         case .android:
             if lower.contains("ultra") || lower.contains("s24") || lower.contains("s25") || lower.contains("sm-s9") {
                 return .galaxyS25Ultra
@@ -304,10 +308,11 @@ enum DeviceCaptureBridge {
         return discovery.devices
             .filter { $0.modelID == "iOS Device" && $0.isConnected && !$0.isSuspended }
             .map { dev in
-                ConnectedMobileDevice(
+                let plat: DevicePlatform = dev.localizedName.localizedCaseInsensitiveContains("ipad") ? .ipad : .ios
+                return ConnectedMobileDevice(
                     id: dev.uniqueID,
                     name: dev.localizedName,
-                    platform: .ios,
+                    platform: plat,
                     source: .iosPhysicalUSB,
                     subtitle: "iPhone / iPad · USB"
                 )
@@ -432,10 +437,11 @@ enum DeviceCaptureBridge {
                 .replacingOccurrences(of: "com.apple.CoreSimulator.SimRuntime.", with: "")
                 .replacingOccurrences(of: "-", with: " ")
             for sim in devices where sim.state.lowercased() == "booted" && (sim.isAvailable ?? true) {
+                let plat: DevicePlatform = sim.name.localizedCaseInsensitiveContains("ipad") ? .ipad : .ios
                 results.append(ConnectedMobileDevice(
                     id: sim.udid,
                     name: sim.name,
-                    platform: .ios,
+                    platform: plat,
                     source: .iosSimulator,
                     subtitle: "\(cleanRuntime) · Simulador"
                 ))
