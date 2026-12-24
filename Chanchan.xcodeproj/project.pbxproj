@@ -44,6 +44,7 @@
 		8048CD476A65D410D8E2ADCE /* OffscreenRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */; };
 		862090458FA93BDECD65C22C /* ScreenTextureProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22AEF2634311B42424F8704B /* ScreenTextureProvider.swift */; };
 		8B647E686D0A44BCB5742EC4 /* DeviceSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D4F5B87A2FBED2606741392 /* DeviceSpec.swift */; };
+		8F46EFBA7EF44B73F16CCA3D /* StudioTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E045ED60A35652ADCE491C /* StudioTheme.swift */; };
 		9041795B797F42786A8AC09A /* VideoOverlayCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458D94971403C9B3479E7597 /* VideoOverlayCompositor.swift */; };
 		970955F8DB3B379FFCF15C74 /* stone_chinese_jade.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1976ED482218AB210757F4FC /* stone_chinese_jade.jpg */; };
 		9EF2C370890134241F043DF0 /* stone_travertine.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 43FDCE1845115BD166663CFC /* stone_travertine.jpg */; };
@@ -105,6 +106,7 @@
 		7D96AD4A4B03BE21E1584014 /* VideoOverlaySpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoOverlaySpec.swift; sourceTree = "<group>"; };
 		804A97468D4E1E657AFF460D /* ExportPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportPreset.swift; sourceTree = "<group>"; };
 		83D59AA5528337BE44B0594A /* ChanchanCLIMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChanchanCLIMain.swift; sourceTree = "<group>"; };
+		94E045ED60A35652ADCE491C /* StudioTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioTheme.swift; sourceTree = "<group>"; };
 		9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffscreenRenderer.swift; sourceTree = "<group>"; };
 		A4DC7CCC5E835B0802A22330 /* stone_nero_marquina.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = stone_nero_marquina.jpg; sourceTree = "<group>"; };
 		A87626400267F8292DCED667 /* StoreInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreInspectorView.swift; sourceTree = "<group>"; };
@@ -148,6 +150,7 @@
 				665BD5DB73208C7AB3BB7673 /* StoreBatchExportSheet.swift */,
 				DBB4BFABED487BC6624EBDAE /* StoreComposerView.swift */,
 				A87626400267F8292DCED667 /* StoreInspectorView.swift */,
+				94E045ED60A35652ADCE491C /* StudioTheme.swift */,
 				45C00A96D6988F6D6BA793BF /* TemplatesGalleryView.swift */,
 				58FD2279D4F82F83243F7F3B /* VideoExportSheetView.swift */,
 				62E06AF60C6D0D72FB1525F5 /* VideoTimelineDockView.swift */,
@@ -378,6 +381,7 @@
 				7799C65F3B86B0065358F511 /* StoreTemplate.swift in Sources */,
 				2B007211E62B64F32FD49373 /* StudioLightingBuilder.swift in Sources */,
 				C26B152B8B7D93D5A5872118 /* StudioStageBuilder.swift in Sources */,
+				8F46EFBA7EF44B73F16CCA3D /* StudioTheme.swift in Sources */,
 				45D9E910E0356789D022FF40 /* TemplatesGalleryView.swift in Sources */,
 				09D93D48BE8636023941B9AB /* VideoExportSheetView.swift in Sources */,
 				AAB97274B6BEC585723A3B64 /* VideoExporter.swift in Sources */,

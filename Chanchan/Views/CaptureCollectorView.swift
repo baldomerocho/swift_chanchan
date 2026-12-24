@@ -478,6 +478,7 @@ struct CaptureCollectorView: View {
                         .font(.caption2)
                 }
                 .buttonStyle(.borderless)
+                .focusEffectDisabled()
                 .disabled(index == 0)
                 .help("Mover a la izquierda")
 
@@ -490,6 +491,7 @@ struct CaptureCollectorView: View {
                         .font(.caption2)
                 }
                 .buttonStyle(.borderless)
+                .focusEffectDisabled()
                 .disabled(index >= collector.items.count - 1)
                 .help("Mover a la derecha")
 
@@ -505,6 +507,7 @@ struct CaptureCollectorView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
+                .focusEffectDisabled()
                 .help("Eliminar captura")
             }
             .frame(width: 78)

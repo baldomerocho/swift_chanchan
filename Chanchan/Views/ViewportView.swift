@@ -273,8 +273,8 @@ struct ViewportView: View {
         let _ = state.environmentRotation
         VStack(spacing: 0) {
             ZStack {
-                // Outer dark studio desk surrounding the exact-aspect export canvas
-                Color(nsColor: NSColor(srgbRed: 0.09, green: 0.095, blue: 0.11, alpha: 1.0))
+                // Deep obsidian studio desk surrounding the exact-aspect export canvas
+                StudioPalette.canvasWell
 
                 // Exact-aspect-ratio WYSIWYG canvas (matches OffscreenRenderer 1:1!)
                 ZStack {
@@ -308,9 +308,9 @@ struct ViewportView: View {
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                    .strokeBorder(StudioPalette.hairlineStrong, lineWidth: 1)
             )
-            .shadow(color: .black.opacity(0.45), radius: 24, y: 10)
+            .shadow(color: .black.opacity(0.55), radius: 28, y: 12)
             .padding(.top, 52)
             .padding(.bottom, state.showAnimationTimeline ? 126 : 74)
             .padding(.horizontal, 28)
@@ -364,32 +364,42 @@ struct ViewportView: View {
                     .allowsHitTesting(false)
             }
 
-            // Floating HUD overlays (top info + bottom camera preset bar)
+            // Floating HUD overlays (quiet top strip + Screen Studio floating bottom dock)
             VStack {
                 HStack(spacing: 8) {
-                    Label("\(state.exportPreset.title) · \(state.exportPreset.subtitle)", systemImage: "aspectratio")
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .background(.ultraThinMaterial, in: Capsule())
+                    Text("\(state.exportPreset.title)  ·  \(state.exportPreset.width)×\(state.exportPreset.height)")
+                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(StudioPalette.textSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(StudioPalette.chrome.opacity(0.82), in: Capsule())
+                        .overlay(Capsule().strokeBorder(StudioPalette.hairline, lineWidth: 1))
 
                     if state.sceneComposition != .single {
                         Label(state.sceneComposition.title, systemImage: state.sceneComposition.symbolName)
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(.ultraThinMaterial, in: Capsule())
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(StudioPalette.valueText)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(StudioPalette.chrome.opacity(0.82), in: Capsule())
+                            .overlay(Capsule().strokeBorder(StudioPalette.hairline, lineWidth: 1))
                     }
 
                     Spacer()
 
                     if let message = state.statusMessage {
-                        Label(message, systemImage: "checkmark.circle.fill")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.primary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(.ultraThinMaterial, in: Capsule())
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(StudioPalette.jadeBright)
+                                .frame(width: 6, height: 6)
+                            Text(message)
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(StudioPalette.textPrimary)
+                        }
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5)
+                        .background(StudioPalette.chrome.opacity(0.86), in: Capsule())
+                        .overlay(Capsule().strokeBorder(StudioPalette.jadeBright.opacity(0.28), lineWidth: 1))
                     }
                 }
                 .padding(.horizontal, 16)
@@ -462,6 +472,7 @@ struct ViewportView: View {
                     .background(Color.accentColor.opacity(0.24), in: Circle())
             }
             .buttonStyle(.plain)
+            .focusEffectDisabled()
             .help(state.isPlayingAnimation ? "Pausar animación" : "Reproducir animación")
 
             Button("A") {
@@ -470,6 +481,7 @@ struct ViewportView: View {
             }
             .font(.caption2.weight(.bold))
             .buttonStyle(.plain)
+            .focusEffectDisabled()
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
@@ -494,6 +506,7 @@ struct ViewportView: View {
             }
             .font(.caption2.weight(.bold))
             .buttonStyle(.plain)
+            .focusEffectDisabled()
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
@@ -514,6 +527,7 @@ struct ViewportView: View {
                 .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
             }
             .buttonStyle(.plain)
+            .focusEffectDisabled()
             .help("Añadir keyframe intermedio en el tiempo actual")
 
             Text(String(format: "%.1fs / %.1fs", state.animationProgress * state.animation.duration, state.animation.duration))
@@ -535,6 +549,7 @@ struct ViewportView: View {
                     .background(Color.accentColor.opacity(0.24), in: Capsule())
             }
             .buttonStyle(.plain)
+            .focusEffectDisabled()
             .help("Exportar animación 3D como MP4 o MOV transparente (⌘⇧E)")
         }
         .padding(.horizontal, 12)
@@ -547,106 +562,100 @@ struct ViewportView: View {
     }
 
     private var cameraPresetBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 3) {
             ForEach(CameraPreset.allCases) { preset in
+                let isSelected = state.selectedPreset == preset
                 Button {
                     state.isPlayingAnimation = false
                     state.apply(preset: preset)
                 } label: {
-                    Label(preset.title, systemImage: preset.symbolName)
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            state.selectedPreset == preset
-                                ? Color.accentColor.opacity(0.28)
-                                : Color.clear,
-                            in: Capsule()
-                        )
+                    HStack(spacing: 5) {
+                        Image(systemName: preset.symbolName)
+                            .font(.system(size: 10.5, weight: isSelected ? .semibold : .regular))
+                        Text(preset.title)
+                            .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                    }
+                    .foregroundStyle(isSelected ? StudioPalette.textPrimary : StudioPalette.textSecondary)
+                    .padding(.horizontal, 9.5)
+                    .padding(.vertical, 6)
+                    .background(
+                        isSelected ? StudioPalette.jadeFill : Color.clear,
+                        in: Capsule()
+                    )
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(isSelected ? StudioPalette.jadeBright.opacity(0.45) : .clear, lineWidth: 1)
+                    )
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
             }
 
-            Divider()
-                .frame(height: 16)
-                .padding(.horizontal, 2)
+            Rectangle()
+                .fill(StudioPalette.hairlineStrong)
+                .frame(width: 1, height: 16)
+                .padding(.horizontal, 4)
 
             Button {
                 withAnimation(.easeInOut(duration: 0.16)) {
                     state.showAnimationTimeline.toggle()
                 }
             } label: {
-                Label("Animar", systemImage: "film")
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(
-                        state.showAnimationTimeline
-                            ? Color.accentColor.opacity(0.28)
-                            : Color.clear,
-                        in: Capsule()
-                    )
+                HStack(spacing: 5) {
+                    Image(systemName: "film")
+                        .font(.system(size: 10.5, weight: state.showAnimationTimeline ? .semibold : .regular))
+                    Text("Animar")
+                        .font(.system(size: 11, weight: state.showAnimationTimeline ? .semibold : .medium))
+                }
+                .foregroundStyle(state.showAnimationTimeline ? StudioPalette.gold : StudioPalette.textSecondary)
+                .padding(.horizontal, 9.5)
+                .padding(.vertical, 6)
+                .background(
+                    state.showAnimationTimeline ? StudioPalette.gold.opacity(0.14) : Color.clear,
+                    in: Capsule()
+                )
+                .overlay(
+                    Capsule()
+                        .strokeBorder(state.showAnimationTimeline ? StudioPalette.gold.opacity(0.38) : .clear, lineWidth: 1)
+                )
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .focusEffectDisabled()
             .help("Mostrar u ocultar línea de tiempo de animación 3D")
 
-            Divider()
-                .frame(height: 16)
-                .padding(.horizontal, 2)
+            Rectangle()
+                .fill(StudioPalette.hairlineStrong)
+                .frame(width: 1, height: 16)
+                .padding(.horizontal, 4)
 
-            Button {
+            StudioIconButton(symbolName: "plus.magnifyingglass", size: 26, iconSize: 11, helpText: "Acercar") {
                 state.zoom(delta: 0.90)
-            } label: {
-                Image(systemName: "plus.magnifyingglass")
-                    .font(.caption.weight(.semibold))
-                    .padding(6)
             }
-            .buttonStyle(.plain)
-            .help("Acercar")
-
-            Button {
+            StudioIconButton(symbolName: "minus.magnifyingglass", size: 26, iconSize: 11, helpText: "Alejar") {
                 state.zoom(delta: 1.12)
-            } label: {
-                Image(systemName: "minus.magnifyingglass")
-                    .font(.caption.weight(.semibold))
-                    .padding(6)
             }
-            .buttonStyle(.plain)
-            .help("Alejar")
 
-            Divider()
-                .frame(height: 16)
-                .padding(.horizontal, 2)
+            Rectangle()
+                .fill(StudioPalette.hairlineStrong)
+                .frame(width: 1, height: 16)
+                .padding(.horizontal, 4)
 
-            Button {
+            StudioIconButton(symbolName: "rotate.3d", isActive: state.viewportTool == .orbit, size: 26, iconSize: 11.5, helpText: "Modo Rotar (arrastrar para orbitar)") {
                 state.viewportTool = .orbit
-            } label: {
-                Image(systemName: "rotate.3d")
-                    .font(.caption.weight(.semibold))
-                    .padding(6)
-                    .background(state.viewportTool == .orbit ? Color.accentColor.opacity(0.28) : Color.clear, in: Circle())
             }
-            .buttonStyle(.plain)
-            .help("Modo Rotar (arrastrar para orbitar)")
-
-            Button {
+            StudioIconButton(symbolName: "arrow.up.and.down.and.arrow.left.and.right", isActive: state.viewportTool == .pan, size: 26, iconSize: 11, helpText: "Modo Mover / Paneo (o mantén ⇧ / clic derecho)") {
                 state.viewportTool = .pan
-            } label: {
-                Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
-                    .font(.caption.weight(.semibold))
-                    .padding(6)
-                    .background(state.viewportTool == .pan ? Color.accentColor.opacity(0.28) : Color.clear, in: Circle())
             }
-            .buttonStyle(.plain)
-            .help("Modo Mover / Paneo (o mantén ⇧ / clic derecho)")
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(StudioPalette.chrome.opacity(0.90), in: Capsule())
         .overlay(
-            Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+            Capsule().strokeBorder(StudioPalette.hairlineStrong, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+        .shadow(color: .black.opacity(0.42), radius: 18, y: 6)
     }
 }
 

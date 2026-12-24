@@ -134,6 +134,7 @@ struct AboutChanchanView: View {
                                 .foregroundStyle(Color(red: 0.886, green: 0.937, blue: 0.914))
                         }
                         .buttonStyle(.plain)
+.focusEffectDisabled()
 
                         Link(destination: URL(string: "https://github.com/baldomerocho/swift_chanchan/blob/main/LICENSE")!) {
                             Label("Licencia GPL-3.0", systemImage: "doc.text")
@@ -141,6 +142,7 @@ struct AboutChanchanView: View {
                                 .foregroundStyle(coolMist)
                         }
                         .buttonStyle(.plain)
+.focusEffectDisabled()
 
                         Spacer()
 

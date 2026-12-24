@@ -156,6 +156,7 @@ struct StoreComposerView: View {
                         .foregroundStyle(isActive ? .white : .secondary)
                 }
                 .buttonStyle(.plain)
+.focusEffectDisabled()
                 .help(lang.name)
                 .contextMenu {
                     if lang.code != project.defaultLanguageCode {
@@ -340,6 +341,7 @@ struct StoreComposerView: View {
                             .background(Color.white.opacity(0.06), in: Capsule())
                     }
                     .buttonStyle(.plain)
+.focusEffectDisabled()
                 }
 
                 Divider()
@@ -411,6 +413,7 @@ struct StoreComposerView: View {
                         )
                     }
                     .buttonStyle(.plain)
+.focusEffectDisabled()
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)

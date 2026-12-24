@@ -35,16 +35,11 @@ struct VideoTimelineDockView: View {
                     trackHeader(
                         title: "Cámara 3D",
                         symbol: "video.fill",
-                        tint: .indigo,
+                        tint: StudioPalette.jadeBright,
                         trailingAction: {
-                            Button {
+                            StudioIconButton(symbolName: "plus.diamond.fill", size: 22, iconSize: 10, helpText: "Añadir keyframe en el cabezal") {
                                 state.addKeyframeAtCurrentTime()
-                            } label: {
-                                Image(systemName: "plus.diamond.fill")
-                                    .font(.caption2)
                             }
-                            .buttonStyle(.borderless)
-                            .help("Añadir keyframe en el cabezal")
                         }
                     )
                     Divider()
@@ -52,17 +47,17 @@ struct VideoTimelineDockView: View {
                     trackHeader(
                         title: "Títulos",
                         symbol: "textformat.alt",
-                        tint: .orange,
+                        tint: StudioPalette.gold,
                         trailingAction: {
-                            Button {
+                            StudioIconButton(
+                                symbolName: state.textOverlay.isEnabled ? "eye.fill" : "eye.slash",
+                                isActive: state.textOverlay.isEnabled,
+                                size: 22,
+                                iconSize: 10,
+                                helpText: "Mostrar u ocultar títulos en video"
+                            ) {
                                 state.textOverlay.isEnabled.toggle()
-                            } label: {
-                                Image(systemName: state.textOverlay.isEnabled ? "eye.fill" : "eye.slash")
-                                    .font(.caption2)
-                                    .foregroundStyle(state.textOverlay.isEnabled ? .primary : .secondary)
                             }
-                            .buttonStyle(.borderless)
-                            .help("Mostrar u ocultar títulos en video")
                         }
                     )
                     Divider()
@@ -70,21 +65,16 @@ struct VideoTimelineDockView: View {
                     trackHeader(
                         title: "Pantalla",
                         symbol: state.screenVideoURL != nil ? "film.fill" : "photo.fill",
-                        tint: .teal,
+                        tint: StudioPalette.teal,
                         trailingAction: {
-                            Button {
+                            StudioIconButton(symbolName: "arrow.triangle.2.circlepath", size: 22, iconSize: 10, helpText: "Cambiar imagen o video de pantalla") {
                                 state.requestOpenScreenPicker = true
-                            } label: {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(.caption2)
                             }
-                            .buttonStyle(.borderless)
-                            .help("Cambiar imagen o video de pantalla")
                         }
                     )
                 }
                 .frame(width: trackHeaderWidth)
-                .background(Color.primary.opacity(0.03))
+                .background(StudioPalette.canvasWell.opacity(0.5))
 
                 Divider()
 
@@ -106,15 +96,15 @@ struct VideoTimelineDockView: View {
 
                         // Vertical Playhead spanning ruler + all 3 tracks
                         Rectangle()
-                            .fill(Color.accentColor)
-                            .frame(width: 2, height: rulerHeight + trackRowHeight * 3 + 3)
-                            .offset(x: playheadX - 1, y: 0)
+                            .fill(StudioPalette.gold)
+                            .frame(width: 1.5, height: rulerHeight + trackRowHeight * 3 + 3)
+                            .offset(x: playheadX - 0.75, y: 0)
                             .allowsHitTesting(false)
 
                         // Scrubber triangle cap on ruler
                         Image(systemName: "arrowtriangle.down.fill")
                             .font(.system(size: 10))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(StudioPalette.gold)
                             .offset(x: playheadX - 5, y: 0)
                             .allowsHitTesting(false)
                     }
@@ -122,7 +112,7 @@ struct VideoTimelineDockView: View {
                 .frame(height: rulerHeight + trackRowHeight * 3 + 3)
             }
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(StudioPalette.chrome)
     }
 
     // MARK: - Transport Header
@@ -131,16 +121,10 @@ struct VideoTimelineDockView: View {
         HStack(spacing: 10) {
             // Transport controls
             HStack(spacing: 4) {
-                Button {
+                StudioIconButton(symbolName: "backward.end.fill", size: 24, iconSize: 10.5, helpText: "Ir al inicio") {
                     state.isPlayingAnimation = false
                     state.scrubAnimation(to: 0.0)
-                } label: {
-                    Image(systemName: "backward.end.fill")
-                        .font(.caption)
-                        .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.borderless)
-                .help("Ir al inicio")
 
                 Button {
                     if !state.isPlayingAnimation && state.animationProgress >= 0.99 {
@@ -149,24 +133,19 @@ struct VideoTimelineDockView: View {
                     state.isPlayingAnimation.toggle()
                 } label: {
                     Image(systemName: state.isPlayingAnimation ? "pause.fill" : "play.fill")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color(red: 0.04, green: 0.09, blue: 0.07))
                         .frame(width: 28, height: 24)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .background(StudioPalette.jade, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
                 .help(state.isPlayingAnimation ? "Pausar" : "Reproducir")
 
-                Button {
+                StudioIconButton(symbolName: "forward.end.fill", size: 24, iconSize: 10.5, helpText: "Ir al final") {
                     state.isPlayingAnimation = false
                     state.scrubAnimation(to: 1.0)
-                } label: {
-                    Image(systemName: "forward.end.fill")
-                        .font(.caption)
-                        .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.borderless)
-                .help("Ir al final")
             }
 
             Divider().frame(height: 16)
@@ -256,22 +235,17 @@ struct VideoTimelineDockView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
 
-            Button {
+            StudioIconButton(symbolName: "xmark", size: 22, iconSize: 10, helpText: "Cerrar línea de tiempo") {
                 withAnimation(.easeInOut(duration: 0.16)) {
                     state.isPlayingAnimation = false
                     state.showAnimationTimeline = false
                 }
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption2.weight(.bold))
-                    .frame(width: 22, height: 22)
             }
-            .buttonStyle(.borderless)
-            .help("Cerrar línea de tiempo")
         }
         .padding(.horizontal, 12)
         .frame(height: 38)
-        .background(Color.primary.opacity(0.025))
+        .background(StudioPalette.chromeElevated.opacity(0.65))
+        .focusEffectDisabled()
     }
 
     // MARK: - Ruler & Tracks
@@ -336,17 +310,17 @@ struct VideoTimelineDockView: View {
         return ZStack(alignment: .leading) {
             // Track clip span
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color.indigo.opacity(0.18))
+                .fill(StudioPalette.jade.opacity(0.16))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color.indigo.opacity(0.45), lineWidth: 1)
+                        .strokeBorder(StudioPalette.jade.opacity(0.42), lineWidth: 1)
                 )
                 .frame(height: 22)
                 .padding(.horizontal, 2)
 
             // Subtle connecting line between keyframes
             Rectangle()
-                .fill(Color.indigo.opacity(0.42))
+                .fill(StudioPalette.jade.opacity(0.38))
                 .frame(height: 1.5)
 
             // Keyframe diamonds (endpoints fixed at 0/1; intermediate diamonds draggable to retime!)
@@ -357,8 +331,8 @@ struct VideoTimelineDockView: View {
 
                 Image(systemName: isSelected ? "diamond.fill" : "diamond")
                     .font(.system(size: isSelected ? 13 : 11, weight: .bold))
-                    .foregroundStyle(isEndpoint ? Color.indigo : Color.cyan)
-                    .background(Color(nsColor: .windowBackgroundColor).opacity(0.7).clipShape(Circle()))
+                    .foregroundStyle(isEndpoint ? StudioPalette.jadeBright : StudioPalette.gold)
+                    .background(StudioPalette.chrome.opacity(0.85).clipShape(Circle()))
                     .frame(width: 22, height: 22)
                     .position(x: max(10, min(width - 10, x)), y: trackRowHeight * 0.5)
                     .help(kf.label.isEmpty ? formatTime(kf.time * state.animation.duration) : "\(kf.label) (\(formatTime(kf.time * state.animation.duration)))")
@@ -391,7 +365,7 @@ struct VideoTimelineDockView: View {
                 HStack(spacing: 0) {
                     // Left trim handle (appearAt)
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.orange)
+                        .fill(StudioPalette.gold)
                         .frame(width: 7, height: 22)
                         .contentShape(Rectangle())
                         .gesture(
@@ -408,11 +382,11 @@ struct VideoTimelineDockView: View {
                     // Clip body (slide whole clip)
                     Text(state.textOverlay.headline.replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "\n", with: " "))
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(StudioPalette.textPrimary)
                         .lineLimit(1)
                         .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, maxHeight: 22, alignment: .leading)
-                        .background(Color.orange.opacity(0.68))
+                        .background(StudioPalette.gold.opacity(0.40))
                         .gesture(
                             DragGesture(minimumDistance: 2)
                                 .onChanged { val in
@@ -436,7 +410,7 @@ struct VideoTimelineDockView: View {
 
                     // Right trim handle (disappearAt)
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.orange)
+                        .fill(StudioPalette.gold)
                         .frame(width: 7, height: 22)
                         .contentShape(Rectangle())
                         .gesture(
@@ -467,6 +441,7 @@ struct VideoTimelineDockView: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
                 .padding(.horizontal, 4)
             }
         }
@@ -476,17 +451,17 @@ struct VideoTimelineDockView: View {
     private func screenTrackLane(width: CGFloat) -> some View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color.teal.opacity(0.24))
+                .fill(StudioPalette.teal.opacity(0.20))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color.teal.opacity(0.55), lineWidth: 1)
+                        .strokeBorder(StudioPalette.teal.opacity(0.45), lineWidth: 1)
                 )
                 .frame(height: 22)
                 .overlay(alignment: .leading) {
                     HStack(spacing: 6) {
                         Image(systemName: state.screenVideoURL != nil ? "film" : "photo")
                             .font(.system(size: 10))
-                            .foregroundStyle(.teal)
+                            .foregroundStyle(StudioPalette.teal)
                         Text(state.screenVideoURL != nil ? "Video en pantalla: \(state.screenImageName)" : "Captura fija: \(state.screenImageName)")
                             .font(.system(size: 10, weight: .medium))
                             .lineLimit(1)

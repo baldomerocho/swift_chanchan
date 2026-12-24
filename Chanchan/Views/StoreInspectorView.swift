@@ -14,21 +14,18 @@ struct StoreInspectorView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(spacing: 0) {
                 themeSection
-                Divider()
                 layoutSection
-                Divider()
                 textSection
-                Divider()
                 backgroundSection
-                Divider()
                 deviceSection
             }
-            .padding(16)
+            .padding(.bottom, 16)
         }
-        .frame(width: 330)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(width: 316)
+        .background(StudioPalette.chrome)
+        .preferredColorScheme(.dark)
         .alert(
             "¿Activar renderizado 3D en este slide?",
             isPresented: Binding(
@@ -60,41 +57,24 @@ struct StoreInspectorView: View {
     // MARK: - Editorial Design Themes (AppMockUp Studio Inspired)
 
     private var themeSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionHeader("Tema Editorial", systemImage: "swatchpalette")
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+        StudioSection("Tema editorial") {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                 ForEach(StoreDesignTheme.allCases) { theme in
-                    let isSelected = project.activeTheme == theme
-                    Button {
-                        project.applyTheme(theme)
-                    } label: {
-                        HStack(spacing: 8) {
+                    StudioSelectTile(
+                        title: theme.title,
+                        swatch: AnyView(
                             HStack(spacing: 0) {
                                 theme.previewColors[0]
                                 theme.previewColors[1]
                             }
-                            .frame(width: 22, height: 22)
+                            .frame(width: 18, height: 18)
                             .clipShape(Circle())
-                            .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-
-                            Text(theme.title)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 7)
-                        .background(
-                            isSelected ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+                        ),
+                        isSelected: project.activeTheme == theme,
+                        alignment: .leading,
+                        action: { project.applyTheme(theme) }
+                    )
                 }
             }
         }
@@ -103,40 +83,22 @@ struct StoreInspectorView: View {
     // MARK: - Layout Template
 
     private var layoutSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionHeader("Distribución del Slide", systemImage: "rectangle.3.group")
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+        StudioSection("Distribución del slide") {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                 ForEach(SlideLayoutTemplate.allCases) { template in
-                    let isSelected = slide.layout == template
-                    Button {
-                        project.updateSelectedSlide { s in
-                            s.layout = template
-                            if template == .splitHorizontal {
-                                s.textAlignment = .leading
+                    StudioSelectTile(
+                        title: template.title,
+                        symbolName: template.symbolName,
+                        isSelected: slide.layout == template,
+                        action: {
+                            project.updateSelectedSlide { s in
+                                s.layout = template
+                                if template == .splitHorizontal {
+                                    s.textAlignment = .leading
+                                }
                             }
                         }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: template.symbolName)
-                                .font(.caption)
-                            Text(template.title)
-                                .font(.caption.weight(.medium))
-                                .lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 6)
-                        .background(
-                            isSelected ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
+                    )
                 }
             }
         }
@@ -148,16 +110,17 @@ struct StoreInspectorView: View {
         let activeLang = project.activeLanguage
         let copy = slide.copy(for: activeLang.code)
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                sectionHeader("Tipografía y Copy", systemImage: "textformat")
-                Spacer()
+        return StudioSection(
+            "Tipografía y copy",
+            trailing: {
                 Text(activeLang.badgeLabel)
-                    .font(.caption2.weight(.bold))
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(StudioPalette.jadeBright)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(Color.accentColor.opacity(0.20), in: Capsule())
+                    .background(StudioPalette.jadeFill, in: Capsule())
             }
+        ) {
 
             Picker("Fuente", selection: Binding(
                 get: { slide.fontFamily },
@@ -239,16 +202,18 @@ struct StoreInspectorView: View {
     // MARK: - Background & Graphic Motif
 
     private var backgroundSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                sectionHeader("Fondo y Motivo", systemImage: "paintpalette")
-                Spacer()
+        StudioSection(
+            "Fondo y motivo",
+            trailing: {
                 Button("Aplicar a todos") {
                     project.applyStyleToAllSlides()
                 }
-                .font(.caption)
-                .buttonStyle(.link)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(StudioPalette.jadeBright)
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
             }
+        ) {
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 ForEach(StoreColorPalette.presets) { palette in
@@ -283,6 +248,7 @@ struct StoreInspectorView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .focusEffectDisabled()
                 }
             }
 
@@ -332,10 +298,9 @@ struct StoreInspectorView: View {
     // MARK: - Device Frame & Capture
 
     private var deviceSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                sectionHeader("Dispositivo", systemImage: "iphone")
-                Spacer()
+        StudioSection(
+            "Dispositivo",
+            trailing: {
                 Button("Aplicar a todos") {
                     if slide.frameStyle != .flat2D && project.slides.contains(where: { $0.frameStyle == .flat2D }) {
                         showApply3DToAllAlert = true
@@ -343,9 +308,12 @@ struct StoreInspectorView: View {
                         project.applyDeviceToAllSlides()
                     }
                 }
-                .font(.caption)
-                .buttonStyle(.link)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(StudioPalette.jadeBright)
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
             }
+        ) {
 
             Picker("Estilo", selection: Binding(
                 get: { slide.frameStyle },
@@ -406,6 +374,7 @@ struct StoreInspectorView: View {
                                 )
                         }
                         .buttonStyle(.plain)
+                        .focusEffectDisabled()
                         .help(finish.name)
                     }
                     Spacer()
@@ -558,18 +527,14 @@ struct StoreInspectorView: View {
         range: ClosedRange<Double>,
         format: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(label)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(String(format: format, value.wrappedValue))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            Slider(value: value, in: range)
-                .controlSize(.small)
-        }
+        StudioScrubberSlider(
+            label: label,
+            value: Binding(
+                get: { Float(value.wrappedValue) },
+                set: { value.wrappedValue = Double($0) }
+            ),
+            range: Float(range.lowerBound)...Float(range.upperBound),
+            format: format
+        )
     }
 }

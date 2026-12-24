@@ -70,6 +70,9 @@ struct ContentView: View {
         }
         .navigationTitle(currentDocumentURL?.deletingPathExtension().lastPathComponent ?? "Chanchan")
         .navigationSubtitle(currentDocumentURL != nil ? ".chan" : "Sin guardar")
+        .tint(StudioPalette.jade)
+        .preferredColorScheme(.dark)
+        .background(StudioPalette.canvasWell)
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 HStack(spacing: 6) {

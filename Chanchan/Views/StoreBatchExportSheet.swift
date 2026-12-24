@@ -129,6 +129,7 @@ struct StoreBatchExportSheet: View {
                                 )
                             }
                             .buttonStyle(.plain)
+.focusEffectDisabled()
                         }
                         Spacer()
                     }
@@ -185,6 +186,7 @@ struct StoreBatchExportSheet: View {
                             )
                         }
                         .buttonStyle(.plain)
+.focusEffectDisabled()
                     }
                 }
 
