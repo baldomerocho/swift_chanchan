@@ -11,11 +11,15 @@ An open-source, native macOS **alternative to Rotato and AppMockUp Studio**, bui
 > *Chanchan* means **"similar"** in Mayan — represented by the **Hero Twins of the Popol Vuh** (*Hunahpú / Junajpu* and *Ixbalanqué / Xbalanke*) carved in jade. Chanchan is an independent open-source project and is not affiliated with Rotato or AppMockUp Studio.
 
 <p align="center">
-  <img src="docs/assets/hero-multi-device.png" alt="Chanchan MacBook Pro 16 and iPhone 16 Pro 3D multi-device scene" width="820" />
+  <img src="docs/assets/hero-multi-device.png" alt="Chanchan MacBook Pro 16 and iPhone 16 Pro 3D scene on Black Onyx and Gold stone" width="820" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero-demo.gif" alt="Chanchan animated 3D mockup GIF with kinetic titles" width="600" />
+  <img src="docs/assets/hero-marble.png" alt="Chanchan iPad Pro 13 and iPhone 16 Pro 3D scene on Carrara white marble" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero-demo.gif" alt="Chanchan animated 3D mockup GIF on Mayan Jade stone" width="600" />
 </p>
 
 ---
@@ -84,6 +88,7 @@ Native Swift binary sharing Chanchan's core engine, exposing **15 JSON-RPC 2.0 M
 ### Phase 8 — NLE Video Timeline, Custom Backgrounds, Animated GIF & 5 Templates
 - **Classic NLE-style docked timeline** (`VideoTimelineDockView`): transport controls, time ruler (`0.5s` ticks), draggable playhead, and 3 visual tracks (*3D Camera* with draggable keyframe diamonds, *Titles* clip with trim/slide handles, and *Screen Media*).
 - **Custom 3D backgrounds**: free solid color, angled 2-color gradient, and custom image with optional Gaussian blur — synced 1:1 across viewport, PNG, video, and GIF exports.
+- **6 luxury stone & mineral studio backgrounds** (`stoneJadeMaya`, `stoneChineseJade`, `stoneOnyxGold`, `stoneCarraraMarble`, `stoneNeroMarquina`, `stoneTravertine`): *Mayan Jade*, *Chinese Celadon Jade*, *Black Onyx & Gold*, *Carrara Marble*, *Nero Marquina*, and *Roman Travertine*, with optional bokeh blur across the app, CLI, and MCP.
 - **Animated GIF export** (`animatedGIF`) ready for GitHub READMEs, Notion, X, and Product Hunt.
 - **5 official Store templates** (all defaulting to fast 2D vector frames): *Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo*, and *iPad & Mac Pro*.
 

@@ -11,11 +11,15 @@ Una **alternativa open-source nativa para macOS a Rotato y AppMockUp Studio**, c
 > *Chanchan* significa **«similar»** en lengua maya — representado por los **gemelos del Popol Vuh** (*Hunahpú / Junajpu* e *Ixbalanqué / Xbalanke*) tallados en jade. Chanchan es un proyecto open-source independiente y no está afiliado a Rotato ni a AppMockUp Studio.
 
 <p align="center">
-  <img src="docs/assets/hero-multi-device.png" alt="Escena 3D multi-dispositivo MacBook Pro 16 e iPhone 16 Pro en Chanchan" width="820" />
+  <img src="docs/assets/hero-multi-device.png" alt="Escena 3D MacBook Pro 16 e iPhone 16 Pro sobre Ónix Negro y Oro en Chanchan" width="820" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero-demo.gif" alt="GIF animado de mockup 3D con títulos cinéticos hecho en Chanchan" width="600" />
+  <img src="docs/assets/hero-marble.png" alt="Escena 3D iPad Pro 13 e iPhone 16 Pro sobre Mármol Carrara en Chanchan" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero-demo.gif" alt="GIF animado de mockup 3D sobre piedra Jade Maya hecho en Chanchan" width="600" />
 </p>
 
 ---
@@ -84,6 +88,7 @@ Binario nativo Swift compartido con el motor de Chanchan que expone **15 herrami
 ### Fase 8 — Línea de Tiempo NLE, Fondos Custom, GIF Animado y 5 Plantillas
 - **Línea de tiempo clásica estilo editor (NLE)** (`VideoTimelineDockView`): barra de transporte, regla de tiempo (`0.5s`), cabezal arrastrable y 3 pistas visuales (*Cámara 3D* con diamantes arrastrables, *Títulos* con asas de recorte/deslizamiento y *Pantalla*).
 - **Fondos personalizados en 3D:** color sólido libre, degradado de 2 colores con ángulo e imagen propia con desenfoque gaussiano opcional, sincronizados 1:1 en viewport, PNG, video y GIF.
+- **6 fondos de piedras nobles y minerales** (`stoneJadeMaya`, `stoneChineseJade`, `stoneOnyxGold`, `stoneCarraraMarble`, `stoneNeroMarquina`, `stoneTravertine`): *Jade Maya*, *Jade Chino (Celadón)*, *Ónix & Oro*, *Mármol Carrara*, *Nero Marquina* y *Travertino*, con desenfoque bokeh opcional en la app, CLI y MCP.
 - **Exportación a GIF animado** (`animatedGIF`) lista para READMEs de GitHub, Notion, X y Product Hunt.
 - **5 plantillas oficiales para Tiendas** (todas en Marco 2D por defecto): *Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo* e *iPad & Mac Pro*.
 

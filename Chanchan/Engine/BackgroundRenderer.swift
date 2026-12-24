@@ -8,6 +8,51 @@ import Foundation
 @MainActor
 enum BackgroundRenderer {
     private static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+    private static var stoneCache: [ViewportBackgroundStyle: CGImage] = [:]
+
+    /// Loads and caches a bundled luxury stone background texture across App, Release CLI, and dev runs.
+    static func stoneImage(for style: ViewportBackgroundStyle) -> CGImage? {
+        guard let name = style.stoneResourceName else { return nil }
+        if let cached = stoneCache[style] {
+            return cached
+        }
+        guard let url = resolveStoneURL(resourceName: name),
+              let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+            return nil
+        }
+        stoneCache[style] = img
+        return img
+    }
+
+    private static func resolveStoneURL(resourceName name: String) -> URL? {
+        let fm = FileManager.default
+        if let u = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "StoneBackgrounds") {
+            return u
+        }
+        if let u = Bundle.main.url(forResource: name, withExtension: "jpg") {
+            return u
+        }
+        if let execPath = CommandLine.arguments.first {
+            let execDir = URL(fileURLWithPath: execPath).standardizedFileURL.deletingLastPathComponent()
+            let candidates = [
+                execDir.appendingPathComponent("Chanchan.app/Contents/Resources/StoneBackgrounds/\(name).jpg"),
+                execDir.appendingPathComponent("Chanchan.app/Contents/Resources/\(name).jpg"),
+                execDir.appendingPathComponent("StoneBackgrounds/\(name).jpg")
+            ]
+            for url in candidates where fm.fileExists(atPath: url.path) {
+                return url
+            }
+        }
+        let devFallback = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // Engine
+            .deletingLastPathComponent() // Chanchan
+            .appendingPathComponent("Resources/StoneBackgrounds/\(name).jpg")
+        if fm.fileExists(atPath: devFallback.path) {
+            return devFallback
+        }
+        return nil
+    }
 
     static func makeCGImage(
         style: ViewportBackgroundStyle,
@@ -74,6 +119,36 @@ enum BackgroundRenderer {
                     rect: rect,
                     color1: custom.color1.cgColor,
                     color2: custom.color2.cgColor,
+                    angleDegrees: 135,
+                    colorSpace: cs
+                )
+            }
+
+        case .stoneJadeMaya, .stoneChineseJade, .stoneOnyxGold,
+             .stoneCarraraMarble, .stoneNeroMarquina, .stoneTravertine:
+            if let src = stoneImage(for: style) {
+                let processed: CGImage
+                if custom.imageBlurRadius > 0.5 {
+                    processed = applyGaussianBlur(to: src, radius: custom.imageBlurRadius) ?? src
+                } else {
+                    processed = src
+                }
+                let srcW = CGFloat(processed.width)
+                let srcH = CGFloat(processed.height)
+                let scale = max(rect.width / max(1, srcW), rect.height / max(1, srcH))
+                let drawW = srcW * scale
+                let drawH = srcH * scale
+                let drawX = (rect.width - drawW) * 0.5
+                let drawY = (rect.height - drawH) * 0.5
+                ctx.interpolationQuality = .high
+                ctx.draw(processed, in: CGRect(x: drawX, y: drawY, width: drawW, height: drawH))
+            } else {
+                let (topColor, bottomColor) = style.gradientColors
+                drawAngledGradient(
+                    in: ctx,
+                    rect: rect,
+                    color1: topColor.cgColor,
+                    color2: bottomColor.cgColor,
                     angleDegrees: 135,
                     colorSpace: cs
                 )

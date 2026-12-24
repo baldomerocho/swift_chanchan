@@ -344,7 +344,7 @@ final class ChanchanMCPServer {
                     "glassReflectionEnabled": prop("boolean", "Reflejo de cristal."),
                     "glassReflectionStrength": prop("number", "Intensidad de reflejo (0–1)."),
                     "showShadow": prop("boolean", "Sombra de contacto."),
-                    "background": enumProp(backgrounds, "Fondo (transparent, studioDark, studioLight, gradientIndigo, gradientSunset, customSolid, customGradient, customImage)."),
+                    "background": enumProp(backgrounds, "Fondo (transparent, studioDark, studioLight, gradientIndigo, gradientSunset, stoneJadeMaya, stoneChineseJade, stoneOnyxGold, stoneCarraraMarble, stoneNeroMarquina, stoneTravertine, customSolid, customGradient, customImage)."),
                     "customBgColor1": prop("string", "Color hex #RRGGBB para customSolid o inicio de customGradient."),
                     "customBgColor2": prop("string", "Color hex #RRGGBB para fin de customGradient."),
                     "customBgAngle": prop("number", "Ángulo en grados para customGradient (0–360)."),

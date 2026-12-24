@@ -61,8 +61,8 @@ enum ExportResolutionPreset: String, CaseIterable, Identifiable, Codable, Sendab
 }
 
 struct CustomBackgroundConfig: Equatable, Codable, Sendable {
-    var color1: RGBAColor = RGBAColor(r: 0.08, g: 0.11, b: 0.22, a: 1.0)
-    var color2: RGBAColor = RGBAColor(r: 0.30, g: 0.18, b: 0.54, a: 1.0)
+    var color1: RGBAColor = RGBAColor(r: 0.04, g: 0.10, b: 0.08, a: 1.0)
+    var color2: RGBAColor = RGBAColor(r: 0.10, g: 0.34, b: 0.25, a: 1.0)
     var gradientAngleDegrees: Double = 135.0
     var imageBlurRadius: Double = 0.0
 }
@@ -73,9 +73,25 @@ enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Senda
     case studioLight
     case gradientIndigo
     case gradientSunset
+    case stoneJadeMaya
+    case stoneChineseJade
+    case stoneOnyxGold
+    case stoneCarraraMarble
+    case stoneNeroMarquina
+    case stoneTravertine
     case customSolid
     case customGradient
     case customImage
+
+    static let studioAndColorPresets: [ViewportBackgroundStyle] = [
+        .transparent, .studioDark, .studioLight, .gradientIndigo,
+        .gradientSunset, .customSolid, .customGradient, .customImage
+    ]
+
+    static let stonePresets: [ViewportBackgroundStyle] = [
+        .stoneJadeMaya, .stoneChineseJade, .stoneOnyxGold,
+        .stoneCarraraMarble, .stoneNeroMarquina, .stoneTravertine
+    ]
 
     var id: String { rawValue }
 
@@ -86,6 +102,12 @@ enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Senda
         case .studioLight: return "Estudio Claro"
         case .gradientIndigo: return "Índigo"
         case .gradientSunset: return "Atardecer"
+        case .stoneJadeMaya: return "Jade Maya"
+        case .stoneChineseJade: return "Jade Chino"
+        case .stoneOnyxGold: return "Ónix & Oro"
+        case .stoneCarraraMarble: return "Mármol Carrara"
+        case .stoneNeroMarquina: return "Nero Marquina"
+        case .stoneTravertine: return "Travertino"
         case .customSolid: return "Color"
         case .customGradient: return "Degradado"
         case .customImage: return "Imagen"
@@ -94,6 +116,22 @@ enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Senda
 
     var isTransparent: Bool {
         self == .transparent
+    }
+
+    var isStone: Bool {
+        stoneResourceName != nil
+    }
+
+    var stoneResourceName: String? {
+        switch self {
+        case .stoneJadeMaya: return "stone_jade_maya"
+        case .stoneChineseJade: return "stone_chinese_jade"
+        case .stoneOnyxGold: return "stone_onyx_gold"
+        case .stoneCarraraMarble: return "stone_carrara_marble"
+        case .stoneNeroMarquina: return "stone_nero_marquina"
+        case .stoneTravertine: return "stone_travertine"
+        default: return nil
+        }
     }
 
     var gradientColors: (RGBAColor, RGBAColor) {
@@ -108,6 +146,18 @@ enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Senda
             return (RGBAColor(r: 0.09, g: 0.10, b: 0.26, a: 1), RGBAColor(r: 0.30, g: 0.20, b: 0.56, a: 1))
         case .gradientSunset:
             return (RGBAColor(r: 0.95, g: 0.42, b: 0.32, a: 1), RGBAColor(r: 0.54, g: 0.20, b: 0.52, a: 1))
+        case .stoneJadeMaya:
+            return (RGBAColor(r: 0.05, g: 0.18, b: 0.13, a: 1), RGBAColor(r: 0.02, g: 0.08, b: 0.06, a: 1))
+        case .stoneChineseJade:
+            return (RGBAColor(r: 0.72, g: 0.82, b: 0.76, a: 1), RGBAColor(r: 0.52, g: 0.65, b: 0.58, a: 1))
+        case .stoneOnyxGold:
+            return (RGBAColor(r: 0.07, g: 0.07, b: 0.06, a: 1), RGBAColor(r: 0.02, g: 0.02, b: 0.02, a: 1))
+        case .stoneCarraraMarble:
+            return (RGBAColor(r: 0.94, g: 0.93, b: 0.91, a: 1), RGBAColor(r: 0.83, g: 0.82, b: 0.80, a: 1))
+        case .stoneNeroMarquina:
+            return (RGBAColor(r: 0.09, g: 0.09, b: 0.10, a: 1), RGBAColor(r: 0.03, g: 0.03, b: 0.04, a: 1))
+        case .stoneTravertine:
+            return (RGBAColor(r: 0.82, g: 0.76, b: 0.67, a: 1), RGBAColor(r: 0.67, g: 0.60, b: 0.51, a: 1))
         case .customSolid:
             let d = CustomBackgroundConfig()
             return (d.color1, d.color1)
@@ -115,7 +165,7 @@ enum ViewportBackgroundStyle: String, CaseIterable, Identifiable, Codable, Senda
             let d = CustomBackgroundConfig()
             return (d.color1, d.color2)
         case .customImage:
-            return (RGBAColor(r: 0.08, g: 0.09, b: 0.12, a: 1), RGBAColor(r: 0.12, g: 0.13, b: 0.18, a: 1))
+            return (RGBAColor(r: 0.04, g: 0.10, b: 0.08, a: 1), RGBAColor(r: 0.10, g: 0.34, b: 0.25, a: 1))
         }
     }
 }

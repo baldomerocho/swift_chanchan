@@ -643,6 +643,25 @@ struct ViewportBackgroundLayer: View {
                     endPoint: .bottomTrailing
                 )
             }
+        case .stoneJadeMaya, .stoneChineseJade, .stoneOnyxGold,
+             .stoneCarraraMarble, .stoneNeroMarquina, .stoneTravertine:
+            if let img = BackgroundRenderer.stoneImage(for: style) {
+                GeometryReader { geo in
+                    Image(decorative: img, scale: 1.0)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .blur(radius: CGFloat(custom.imageBlurRadius))
+                        .clipped()
+                }
+            } else {
+                let (top, bottom) = style.gradientColors
+                LinearGradient(
+                    colors: [top.swiftUIColor, bottom.swiftUIColor],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
         case .studioDark, .studioLight, .gradientIndigo, .gradientSunset:
             let (top, bottom) = style.gradientColors
             LinearGradient(

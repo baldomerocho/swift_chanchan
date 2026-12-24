@@ -450,49 +450,94 @@ struct InspectorView: View {
             }
 
             studioCard(title: "Fondo", systemImage: "paintpalette") {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 8) {
-                    ForEach(ViewportBackgroundStyle.allCases) { bg in
-                        let selected = state.viewportBackground == bg
-                        Button {
-                            state.recordUndoSnapshot()
-                            state.viewportBackground = bg
-                        } label: {
-                            VStack(spacing: 4) {
-                                Group {
-                                    switch bg {
-                                    case .transparent:
-                                        CheckerboardView()
-                                    case .customSolid:
-                                        state.customBackground.color1.swiftUIColor
-                                    case .customGradient:
-                                        LinearGradient(colors: [state.customBackground.color1.swiftUIColor, state.customBackground.color2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                    case .customImage:
-                                        if let bgImg = state.backgroundImage {
-                                            Image(decorative: bgImg, scale: 1.0)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Estudio y color")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 8) {
+                        ForEach(ViewportBackgroundStyle.studioAndColorPresets) { bg in
+                            let selected = state.viewportBackground == bg
+                            Button {
+                                state.recordUndoSnapshot()
+                                state.viewportBackground = bg
+                            } label: {
+                                VStack(spacing: 4) {
+                                    Group {
+                                        switch bg {
+                                        case .transparent:
+                                            CheckerboardView()
+                                        case .customSolid:
+                                            state.customBackground.color1.swiftUIColor
+                                        case .customGradient:
+                                            LinearGradient(colors: [state.customBackground.color1.swiftUIColor, state.customBackground.color2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                        case .customImage:
+                                            if let bgImg = state.backgroundImage {
+                                                Image(decorative: bgImg, scale: 1.0)
+                                                    .resizable()
+                                                    .aspectRatio(contentMode: .fill)
+                                            } else {
+                                                Color.secondary.opacity(0.25)
+                                                    .overlay(Image(systemName: "photo").font(.caption2))
+                                            }
+                                        default:
+                                            let (c1, c2) = bg.gradientColors
+                                            LinearGradient(colors: [c1.swiftUIColor, c2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                        }
+                                    }
+                                    .frame(height: 28)
+                                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.18), lineWidth: selected ? 2 : 1)
+                                    )
+                                    Text(bg.title)
+                                        .font(.system(size: 9, weight: selected ? .semibold : .regular))
+                                        .foregroundStyle(selected ? .primary : .secondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    Text("Piedras y minerales")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 2)
+
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 8) {
+                        ForEach(ViewportBackgroundStyle.stonePresets) { bg in
+                            let selected = state.viewportBackground == bg
+                            Button {
+                                state.recordUndoSnapshot()
+                                state.viewportBackground = bg
+                            } label: {
+                                VStack(spacing: 4) {
+                                    Group {
+                                        if let stoneImg = BackgroundRenderer.stoneImage(for: bg) {
+                                            Image(decorative: stoneImg, scale: 1.0)
                                                 .resizable()
                                                 .aspectRatio(contentMode: .fill)
                                         } else {
-                                            Color.secondary.opacity(0.25)
-                                                .overlay(Image(systemName: "photo").font(.caption2))
+                                            let (c1, c2) = bg.gradientColors
+                                            LinearGradient(colors: [c1.swiftUIColor, c2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
                                         }
-                                    case .studioDark, .studioLight, .gradientIndigo, .gradientSunset:
-                                        let (c1, c2) = bg.gradientColors
-                                        LinearGradient(colors: [c1.swiftUIColor, c2.swiftUIColor], startPoint: .topLeading, endPoint: .bottomTrailing)
                                     }
+                                    .frame(height: 34)
+                                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.18), lineWidth: selected ? 2 : 1)
+                                    )
+                                    Text(bg.title)
+                                        .font(.system(size: 9, weight: selected ? .semibold : .regular))
+                                        .foregroundStyle(selected ? .primary : .secondary)
+                                        .lineLimit(1)
                                 }
-                                .frame(height: 28)
-                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                        .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.18), lineWidth: selected ? 2 : 1)
-                                )
-                                Text(bg.title)
-                                    .font(.system(size: 9, weight: selected ? .semibold : .regular))
-                                    .foregroundStyle(selected ? .primary : .secondary)
-                                    .lineLimit(1)
                             }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
 
@@ -530,6 +575,16 @@ struct InspectorView: View {
                     }
                     sliderRow(
                         label: "Desenfoque",
+                        value: Binding(
+                            get: { Float(state.customBackground.imageBlurRadius) },
+                            set: { state.customBackground.imageBlurRadius = Double($0) }
+                        ),
+                        range: 0...40,
+                        format: "%.0f px"
+                    )
+                } else if state.viewportBackground.isStone {
+                    sliderRow(
+                        label: "Desenfoque (bokeh)",
                         value: Binding(
                             get: { Float(state.customBackground.imageBlurRadius) },
                             set: { state.customBackground.imageBlurRadius = Double($0) }

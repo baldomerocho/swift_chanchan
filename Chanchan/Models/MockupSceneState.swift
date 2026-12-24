@@ -34,7 +34,7 @@ final class MockupSceneState {
     var glassReflectionStrength: Float = 0.72
     var showShadow: Bool = true
     var screenContentMode: ScreenContentMode = .fill
-    var viewportBackground: ViewportBackgroundStyle = .studioDark
+    var viewportBackground: ViewportBackgroundStyle = .stoneJadeMaya
     var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
     var backgroundImage: CGImage? = nil
     var backgroundImageName: String = "Sin imagen"
