@@ -94,6 +94,13 @@ struct ChanchanApp: App {
                     }
                 }
                 .keyboardShortcut("e", modifiers: [.command])
+
+                Button("Exportar Video 3D…") {
+                    workspaceMode = .mockup3D
+                    sceneState.isPlayingAnimation = false
+                    sceneState.showVideoExportSheet = true
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
             }
 
             CommandGroup(replacing: .pasteboard) {
@@ -151,9 +158,21 @@ struct ChanchanApp: App {
                 }
                 Divider()
                 Button("Restablecer cámara") {
+                    sceneState.isPlayingAnimation = false
                     sceneState.resetCamera()
                 }
                 .keyboardShortcut("0", modifiers: [.command])
+
+                Divider()
+                Button(sceneState.isPlayingAnimation ? "Pausar animación 3D" : "Reproducir animación 3D") {
+                    workspaceMode = .mockup3D
+                    sceneState.showAnimationTimeline = true
+                    sceneState.isPlayingAnimation.toggle()
+                }
+                Button(sceneState.showAnimationTimeline ? "Ocultar línea de tiempo" : "Mostrar línea de tiempo") {
+                    workspaceMode = .mockup3D
+                    sceneState.showAnimationTimeline.toggle()
+                }
             }
         }
     }

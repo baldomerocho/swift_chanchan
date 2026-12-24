@@ -19,6 +19,8 @@ struct InspectorView: View {
                 Divider()
                 cameraSection
                 Divider()
+                animationSection
+                Divider()
                 sceneSection
             }
             .padding(16)
@@ -283,6 +285,158 @@ struct InspectorView: View {
                 range: 18...60,
                 format: "%.0f°"
             )
+        }
+    }
+
+    // MARK: - 3D Animation & Video
+
+    private var animationSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                sectionHeader("Animación 3D", systemImage: "film")
+                Spacer()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.16)) {
+                        state.showAnimationTimeline.toggle()
+                    }
+                } label: {
+                    Text(state.showAnimationTimeline ? "Ocultar barra" : "Línea de tiempo")
+                        .font(.caption)
+                }
+                .buttonStyle(.link)
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                ForEach(AnimationMotionPreset.allCases) { preset in
+                    let isSelected = state.animation.activePreset == preset
+                    Button {
+                        state.isPlayingAnimation = false
+                        state.applyAnimationPreset(preset)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: preset.symbolName)
+                                .font(.caption)
+                            Text(preset.title)
+                                .font(.caption.weight(.medium))
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 6)
+                        .background(
+                            isSelected ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.08),
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(isSelected ? Color.accentColor.opacity(0.65) : .clear, lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            // Keyframes A -> B
+            VStack(spacing: 6) {
+                HStack(spacing: 6) {
+                    Button {
+                        state.isPlayingAnimation = false
+                        state.captureStartKeyframe()
+                    } label: {
+                        Label("Fijar Inicio", systemImage: "flag")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .controlSize(.small)
+
+                    Button {
+                        state.isPlayingAnimation = false
+                        state.scrubAnimation(to: 0.0)
+                        state.showAnimationTimeline = true
+                    } label: {
+                        Image(systemName: "backward.end.fill")
+                    }
+                    .controlSize(.small)
+                    .help("Ir a la pose de Inicio")
+                }
+
+                HStack(spacing: 6) {
+                    Button {
+                        state.isPlayingAnimation = false
+                        state.captureEndKeyframe()
+                    } label: {
+                        Label("Fijar Fin", systemImage: "flag.checkered")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .controlSize(.small)
+
+                    Button {
+                        state.isPlayingAnimation = false
+                        state.scrubAnimation(to: 1.0)
+                        state.showAnimationTimeline = true
+                    } label: {
+                        Image(systemName: "forward.end.fill")
+                    }
+                    .controlSize(.small)
+                    .help("Ir a la pose de Fin")
+                }
+            }
+
+            Picker("Curva", selection: $state.animation.easing) {
+                ForEach(AnimationEasingCurve.allCases) { curve in
+                    Text(curve.title).tag(curve)
+                }
+            }
+
+            sliderRow(
+                label: "Duración",
+                value: Binding(
+                    get: { Float(state.animation.duration) },
+                    set: { state.animation.duration = Double(($0 * 2).rounded() / 2) }
+                ),
+                range: 1.0...10.0,
+                format: "%.1fs"
+            )
+
+            HStack {
+                Text("FPS")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Picker("FPS", selection: $state.animation.fps) {
+                    Text("30").tag(30)
+                    Text("60").tag(60)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 110)
+            }
+
+            Toggle("Ida y vuelta (Loop)", isOn: $state.animation.pingPong)
+                .font(.subheadline)
+
+            HStack(spacing: 8) {
+                Button {
+                    state.showAnimationTimeline = true
+                    if !state.isPlayingAnimation && state.animationProgress >= 0.99 {
+                        state.scrubAnimation(to: 0.0)
+                    }
+                    state.isPlayingAnimation.toggle()
+                } label: {
+                    Label(state.isPlayingAnimation ? "Pausar" : "Previsualizar", systemImage: state.isPlayingAnimation ? "pause.fill" : "play.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .controlSize(.small)
+
+                Button {
+                    state.isPlayingAnimation = false
+                    state.showVideoExportSheet = true
+                } label: {
+                    Label("Exportar Video…", systemImage: "film.stack")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            }
         }
     }
 

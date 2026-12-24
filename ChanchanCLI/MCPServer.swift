@@ -71,7 +71,7 @@ final class ChanchanMCPServer {
                     ],
                     "serverInfo": [
                         "name": "chanchan-mcp",
-                        "version": "0.3.0"
+                        "version": "0.4.0"
                     ]
                 ]
             ]
@@ -169,6 +169,23 @@ final class ChanchanMCPServer {
         let motifs = StoreBackdropMotif.allCases.map(\.rawValue)
         let frameStyles = StoreDeviceFrameStyle.allCases.map(\.rawValue)
         let themes = StoreDesignTheme.allCases.map(\.rawValue)
+        let animationPresets = AnimationMotionPreset.allCases.map(\.rawValue)
+        let animationCurves = AnimationEasingCurve.allCases.map(\.rawValue)
+        let videoCodecs = VideoExportCodec.allCases.map(\.rawValue)
+        let videoResolutions = VideoExportResolution.allCases.map(\.rawValue)
+        let poseObjectSchema: [String: Any] = [
+            "type": "object",
+            "description": "Pose de cámara 3D con propiedades opcionales: yaw, pitch, roll, distance, fov, panX, panY.",
+            "properties": [
+                "yaw": prop("number", "Rotación horizontal en grados."),
+                "pitch": prop("number", "Elevación vertical en grados (-85 a 85)."),
+                "roll": prop("number", "Inclinación eje Z en grados."),
+                "distance": prop("number", "Distancia en metros (0.18 a 1.2)."),
+                "fov": prop("number", "Campo de visión en grados (14 a 75)."),
+                "panX": prop("number", "Desplazamiento horizontal en metros."),
+                "panY": prop("number", "Desplazamiento vertical en metros.")
+            ]
+        ]
 
         return [
             tool(
@@ -235,7 +252,14 @@ final class ChanchanMCPServer {
                     "showShadow": prop("boolean", "Mostrar sombra de contacto."),
                     "screenContentMode": enumProp(["fill", "fit"], "Ajuste de la captura en pantalla."),
                     "background": enumProp(backgrounds, "Fondo del lienzo."),
-                    "exportPreset": enumProp(exportPresets, "Preset de resolución de salida.")
+                    "exportPreset": enumProp(exportPresets, "Preset de resolución de salida."),
+                    "animationPreset": enumProp(animationPresets, "Preset de movimiento 3D predefinido."),
+                    "startPose": poseObjectSchema,
+                    "endPose": poseObjectSchema,
+                    "easing": enumProp(animationCurves, "Curva de suavizado de la animación."),
+                    "duration": prop("number", "Duración de la animación en segundos (0.5 a 20)."),
+                    "fps": prop("integer", "Fotogramas por segundo (30 o 60)."),
+                    "pingPong": prop("boolean", "Activar loop ida y vuelta.")
                 ],
                 required: ["projectPath"]
             ),
@@ -267,6 +291,35 @@ final class ChanchanMCPServer {
                     "height": prop("integer", "Alto exacto en píxeles (sobrescribe exportPreset)."),
                     "format": enumProp(formats, "Formato de salida: png, jpeg, heic o tiff."),
                     "quality": prop("number", "Calidad 0.1–1.0 para jpeg/heic.")
+                ],
+                required: ["outputPath"]
+            ),
+            tool(
+                name: "mockup3d_render_video",
+                description: "Renderiza una animación 3D del dispositivo con curvas suaves a video MP4 (H.264/HEVC) o MOV ProRes 4444 con canal alfa transparente real, fotograma a fotograma con RealityKit + Metal.",
+                properties: [
+                    "outputPath": prop("string", "Ruta del archivo de video a generar (.mp4 o .mov)."),
+                    "projectPath": prop("string", "Ruta opcional a un proyecto .chan base."),
+                    "screenImagePath": prop("string", "Captura de pantalla PNG/JPG/HEIC a mostrar en el dispositivo."),
+                    "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D."),
+                    "finishId": prop("string", "ID del acabado del dispositivo."),
+                    "animationPreset": enumProp(animationPresets, "Preset de animación 3D (heroReveal, dramaticZoom, gentleFloat, turntable360, isometricSweep)."),
+                    "startPose": poseObjectSchema,
+                    "endPose": poseObjectSchema,
+                    "easing": enumProp(animationCurves, "Curva de suavizado (easeInOutCubic, easeOutExpo, springSoft, easeInOutSine, linear)."),
+                    "duration": prop("number", "Duración del video en segundos (ej. 3.0)."),
+                    "fps": prop("integer", "Fotogramas por segundo (30 o 60)."),
+                    "pingPong": prop("boolean", "true para animación ida y vuelta."),
+                    "codec": enumProp(videoCodecs, "Códec y contenedor: h264MP4, hevcMP4 o proRes4444Alpha (transparente)."),
+                    "resolution": enumProp(videoResolutions, "Resolución estándar: hd1080p, uhd4K, verticalReels o square1080."),
+                    "width": prop("integer", "Ancho exacto en píxeles (sobrescribe resolution)."),
+                    "height": prop("integer", "Alto exacto en píxeles (sobrescribe resolution)."),
+                    "background": enumProp(backgrounds, "Fondo del video (usa transparent con proRes4444Alpha)."),
+                    "lightingPreset": enumProp(lightingPresets, "Escenario de difusores HDRI."),
+                    "lightIntensity": prop("number", "Intensidad de luz."),
+                    "glassReflectionEnabled": prop("boolean", "Activar reflejo de cristal."),
+                    "glassReflectionStrength": prop("number", "Intensidad de reflejo de cristal (0–1)."),
+                    "showShadow": prop("boolean", "Mostrar sombra de contacto.")
                 ],
                 required: ["outputPath"]
             ),

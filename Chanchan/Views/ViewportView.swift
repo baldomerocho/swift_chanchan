@@ -190,19 +190,22 @@ struct ViewportView: View {
             )
             .shadow(color: .black.opacity(0.45), radius: 24, y: 10)
             .padding(.top, 52)
-            .padding(.bottom, 74)
+            .padding(.bottom, state.showAnimationTimeline ? 126 : 74)
             .padding(.horizontal, 28)
 
             // Native AppKit overlay for reliable Finder Drag & Drop, Orbit, Scroll Zoom, and Pinch
             ViewportInteractionOverlay(
                 isDropTargeted: $isDropTargeted,
                 onOrbit: { dx, dy in
+                    state.isPlayingAnimation = false
                     state.orbit(deltaX: dx, deltaY: dy)
                 },
                 onZoom: { factor in
+                    state.isPlayingAnimation = false
                     state.zoom(delta: factor)
                 },
                 onDoubleClick: {
+                    state.isPlayingAnimation = false
                     state.resetCamera()
                 },
                 onDropURL: { url in
@@ -266,8 +269,33 @@ struct ViewportView: View {
 
                 Spacer()
 
-                cameraPresetBar
-                    .padding(.bottom, 16)
+                VStack(spacing: 8) {
+                    if state.showAnimationTimeline {
+                        animationTimelineBar
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    cameraPresetBar
+                }
+                .padding(.bottom, 16)
+            }
+        }
+        .task(id: state.isPlayingAnimation) {
+            guard state.isPlayingAnimation else { return }
+            let clock = ContinuousClock()
+            var lastTick = clock.now
+            while state.isPlayingAnimation && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(16))
+                if Task.isCancelled || !state.isPlayingAnimation { break }
+                let now = clock.now
+                let elapsed = lastTick.duration(to: now)
+                lastTick = now
+                let dt = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+                let duration = max(0.5, state.animation.duration)
+                var next = state.animationProgress + dt / duration
+                if next >= 1.0 {
+                    next = next.truncatingRemainder(dividingBy: 1.0)
+                }
+                state.scrubAnimation(to: next)
             }
         }
     }
@@ -287,10 +315,92 @@ struct ViewportView: View {
         }
     }
 
+    private var animationTimelineBar: some View {
+        HStack(spacing: 10) {
+            Button {
+                if !state.isPlayingAnimation && state.animationProgress >= 0.99 {
+                    state.scrubAnimation(to: 0.0)
+                }
+                state.isPlayingAnimation.toggle()
+            } label: {
+                Image(systemName: state.isPlayingAnimation ? "pause.fill" : "play.fill")
+                    .font(.caption.weight(.bold))
+                    .frame(width: 24, height: 24)
+                    .background(Color.accentColor.opacity(0.24), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help(state.isPlayingAnimation ? "Pausar animación" : "Reproducir animación")
+
+            Button("A") {
+                state.isPlayingAnimation = false
+                state.scrubAnimation(to: 0.0)
+            }
+            .font(.caption2.weight(.bold))
+            .buttonStyle(.plain)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
+            .help("Ir al keyframe de Inicio")
+
+            Slider(
+                value: Binding(
+                    get: { state.animationProgress },
+                    set: { newVal in
+                        state.isPlayingAnimation = false
+                        state.scrubAnimation(to: newVal)
+                    }
+                ),
+                in: 0...1
+            )
+            .controlSize(.small)
+            .frame(width: 210)
+
+            Button("B") {
+                state.isPlayingAnimation = false
+                state.scrubAnimation(to: 1.0)
+            }
+            .font(.caption2.weight(.bold))
+            .buttonStyle(.plain)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
+            .help("Ir al keyframe de Fin")
+
+            Text(String(format: "%.1fs / %.1fs", state.animationProgress * state.animation.duration, state.animation.duration))
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 72, alignment: .trailing)
+
+            Divider()
+                .frame(height: 16)
+
+            Button {
+                state.isPlayingAnimation = false
+                state.showVideoExportSheet = true
+            } label: {
+                Label("Video…", systemImage: "film.stack")
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.accentColor.opacity(0.24), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help("Exportar animación 3D como MP4 o MOV transparente (⌘⇧E)")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+    }
+
     private var cameraPresetBar: some View {
         HStack(spacing: 6) {
             ForEach(CameraPreset.allCases) { preset in
                 Button {
+                    state.isPlayingAnimation = false
                     state.apply(preset: preset)
                 } label: {
                     Label(preset.title, systemImage: preset.symbolName)
@@ -306,6 +416,29 @@ struct ViewportView: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Divider()
+                .frame(height: 16)
+                .padding(.horizontal, 2)
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.16)) {
+                    state.showAnimationTimeline.toggle()
+                }
+            } label: {
+                Label("Animar", systemImage: "film")
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(
+                        state.showAnimationTimeline
+                            ? Color.accentColor.opacity(0.28)
+                            : Color.clear,
+                        in: Capsule()
+                    )
+            }
+            .buttonStyle(.plain)
+            .help("Mostrar u ocultar línea de tiempo de animación 3D")
 
             Divider()
                 .frame(height: 16)

@@ -136,6 +136,14 @@ struct ContentView: View {
 
                 if workspaceMode == .mockup3D {
                     Button {
+                        sceneState.isPlayingAnimation = false
+                        sceneState.showVideoExportSheet = true
+                    } label: {
+                        Label("Exportar Video", systemImage: "film")
+                    }
+                    .help("Exportar animación 3D en MP4 o MOV transparente (⌘⇧E)")
+
+                    Button {
                         sceneState.showExportSheet = true
                     } label: {
                         Label("Exportar PNG", systemImage: "square.and.arrow.up")
@@ -169,6 +177,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $sceneState.showExportSheet) {
             ExportSheetView(state: sceneState)
+        }
+        .sheet(isPresented: $sceneState.showVideoExportSheet) {
+            VideoExportSheetView(state: sceneState)
         }
         .sheet(isPresented: $storeProject.showBatchExportSheet) {
             StoreBatchExportSheet(project: storeProject)

@@ -27,6 +27,7 @@ enum CLIToolError: LocalizedError {
 @MainActor
 final class ChanchanToolEngine {
     private let renderer = OffscreenRenderer()
+    private let videoExporter = VideoExporter()
     private let compositor = StoreSlideCompositor()
     private let templateLibrary = TemplateLibrary()
 
@@ -44,6 +45,8 @@ final class ChanchanToolEngine {
             return try handleMockup3DConfigure(args)
         case "mockup3d_render":
             return try await handleMockup3DRender(args)
+        case "mockup3d_render_video":
+            return try await handleMockup3DRenderVideo(args)
         case "collector_add_capture":
             return try await handleCollectorAddCapture(args)
         case "collector_update_item":
@@ -269,7 +272,8 @@ final class ChanchanToolEngine {
                 "glassReflectionStrength": ctx.scene.glassReflectionStrength,
                 "showShadow": ctx.scene.showShadow,
                 "viewportBackground": ctx.scene.viewportBackground.rawValue,
-                "exportPreset": ctx.scene.exportPreset.rawValue
+                "exportPreset": ctx.scene.exportPreset.rawValue,
+                "animation": animationDict(ctx.scene.animation)
             ],
             "collector": [
                 "count": collectorList.count,
@@ -292,7 +296,11 @@ final class ChanchanToolEngine {
                 "templates": templateLibrary.allTemplates.map { ["id": $0.id, "name": $0.name, "category": $0.category] },
                 "themes": StoreDesignTheme.allCases.map(\.rawValue),
                 "storePresets": StorePlatformPreset.allCases.map(\.rawValue),
-                "exportFormats": ExportImageFormat.allCases.map(\.rawValue)
+                "exportFormats": ExportImageFormat.allCases.map(\.rawValue),
+                "animationPresets": AnimationMotionPreset.allCases.map(\.rawValue),
+                "animationCurves": AnimationEasingCurve.allCases.map(\.rawValue),
+                "videoCodecs": VideoExportCodec.allCases.map(\.rawValue),
+                "videoResolutions": VideoExportResolution.allCases.map(\.rawValue)
             ]
         ]
     }
@@ -313,7 +321,8 @@ final class ChanchanToolEngine {
             "cameraPose": poseDict(ctx.scene.cameraPose),
             "viewportBackground": ctx.scene.viewportBackground.rawValue,
             "exportPreset": ctx.scene.exportPreset.rawValue,
-            "screenImageName": ctx.scene.screenImageName
+            "screenImageName": ctx.scene.screenImageName,
+            "animation": animationDict(ctx.scene.animation)
         ]
     }
 
@@ -358,6 +367,83 @@ final class ChanchanToolEngine {
             "bytes": data.count,
             "deviceId": scene.selectedDevice.id,
             "cameraPose": poseDict(scene.cameraPose)
+        ]
+    }
+
+    private func handleMockup3DRenderVideo(_ args: [String: Any]) async throws -> [String: Any] {
+        let outputPath = try requireString(args, "outputPath")
+        let scene: MockupSceneState
+
+        if let projectPath = stringArg(args, "projectPath"), !projectPath.isEmpty {
+            let ctx = try loadContext(from: projectPath)
+            scene = ctx.scene
+        } else {
+            scene = MockupSceneState()
+        }
+
+        try applyMockup3DArgs(args, to: scene)
+
+        let codec: VideoExportCodec
+        if let codecStr = stringArg(args, "codec") {
+            guard let parsed = VideoExportCodec(rawValue: codecStr) else {
+                throw CLIToolError.invalidParameter("codec", "Opciones: \(VideoExportCodec.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            codec = parsed
+        } else if outputPath.lowercased().hasSuffix(".mov") {
+            codec = .proRes4444Alpha
+        } else {
+            codec = .h264MP4
+        }
+
+        let resolution: VideoExportResolution
+        if let resStr = stringArg(args, "resolution"), let parsed = VideoExportResolution(rawValue: resStr) {
+            resolution = parsed
+        } else {
+            resolution = .hd1080p
+        }
+
+        let width = max(64, min(intArg(args, "width") ?? resolution.width, 3840))
+        let height = max(64, min(intArg(args, "height") ?? resolution.height, 3840))
+
+        let defaultBg: ViewportBackgroundStyle = codec.supportsAlpha ? .transparent : scene.viewportBackground
+        let background = parseBackground(stringArg(args, "background")) ?? defaultBg
+
+        let outURL = URL(fileURLWithPath: expandPath(outputPath))
+        let request = VideoExporter.ExportRequest(
+            deviceSpec: scene.selectedDevice,
+            finish: scene.selectedFinish,
+            customUSDZURL: scene.customUSDZURL,
+            screenImage: scene.screenImage,
+            screenContentMode: scene.screenContentMode,
+            glassReflectionEnabled: scene.glassReflectionEnabled,
+            glassReflectionStrength: scene.glassReflectionStrength,
+            lightingPreset: scene.lightingPreset,
+            lightIntensity: scene.lightIntensity,
+            showShadow: scene.showShadow,
+            background: background,
+            animation: scene.animation,
+            codec: codec,
+            width: width,
+            height: height
+        )
+
+        let renderedFrames = try await videoExporter.exportVideo(request: request, to: outURL) { _, _ in }
+        let attrs = try? FileManager.default.attributesOfItem(atPath: outURL.path)
+        let bytes = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+
+        return [
+            "rendered": true,
+            "outputPath": outURL.path,
+            "width": (width / 2) * 2,
+            "height": (height / 2) * 2,
+            "codec": codec.rawValue,
+            "supportsAlpha": codec.supportsAlpha && background.isTransparent,
+            "frames": renderedFrames,
+            "fps": scene.animation.fps,
+            "duration": scene.animation.duration,
+            "bytes": bytes,
+            "deviceId": scene.selectedDevice.id,
+            "animation": animationDict(scene.animation)
         ]
     }
 
@@ -421,6 +507,37 @@ final class ChanchanToolEngine {
         }
         if let epStr = stringArg(args, "exportPreset"), let ep = ExportResolutionPreset(rawValue: epStr) {
             scene.exportPreset = ep
+        }
+
+        // 3D Animation configuration (presets, keyframes, curves, duration, fps, loop)
+        if let animPresetStr = stringArg(args, "animationPreset") {
+            guard let preset = AnimationMotionPreset(rawValue: animPresetStr) else {
+                throw CLIToolError.invalidParameter("animationPreset", "Opciones: \(AnimationMotionPreset.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            scene.applyAnimationPreset(preset)
+        }
+        if let startDict = args["startPose"] as? [String: Any] {
+            scene.animation.startPose = applyPoseDict(startDict, base: scene.animation.startPose)
+            scene.animation.activePreset = nil
+        }
+        if let endDict = args["endPose"] as? [String: Any] {
+            scene.animation.endPose = applyPoseDict(endDict, base: scene.animation.endPose)
+            scene.animation.activePreset = nil
+        }
+        if let easingStr = stringArg(args, "easing") {
+            guard let easing = AnimationEasingCurve(rawValue: easingStr) else {
+                throw CLIToolError.invalidParameter("easing", "Opciones: \(AnimationEasingCurve.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            scene.animation.easing = easing
+        }
+        if let dur = doubleArg(args, "duration") {
+            scene.animation.duration = max(0.5, min(20.0, dur))
+        }
+        if let fps = intArg(args, "fps") {
+            scene.animation.fps = max(15, min(60, fps))
+        }
+        if let pp = boolArg(args, "pingPong") {
+            scene.animation.pingPong = pp
         }
     }
 
@@ -820,6 +937,34 @@ final class ChanchanToolEngine {
             "panX": p.panX,
             "panY": p.panY
         ]
+    }
+
+    private func applyPoseDict(_ dict: [String: Any], base: CameraPose) -> CameraPose {
+        var pose = base
+        if let v = floatArg(dict, "yaw") { pose.yaw = v }
+        if let v = floatArg(dict, "pitch") { pose.pitch = max(-85, min(85, v)) }
+        if let v = floatArg(dict, "roll") { pose.roll = v }
+        if let v = floatArg(dict, "distance") { pose.distance = max(0.18, min(1.2, v)) }
+        if let v = floatArg(dict, "fov") { pose.fov = max(14, min(75, v)) }
+        if let v = floatArg(dict, "panX") { pose.panX = v }
+        if let v = floatArg(dict, "panY") { pose.panY = v }
+        return pose
+    }
+
+    private func animationDict(_ a: MockupAnimationConfig) -> [String: Any] {
+        var dict: [String: Any] = [
+            "startPose": poseDict(a.startPose),
+            "endPose": poseDict(a.endPose),
+            "duration": a.duration,
+            "fps": a.fps,
+            "totalFrames": a.totalFrames,
+            "easing": a.easing.rawValue,
+            "pingPong": a.pingPong
+        ]
+        if let preset = a.activePreset {
+            dict["activePreset"] = preset.rawValue
+        }
+        return dict
     }
 
     private func parseImageFormat(_ raw: String?) -> ExportImageFormat? {

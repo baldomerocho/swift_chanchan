@@ -12,12 +12,12 @@
 - [x] **3B — Modo Recolección de Capturas (iOS Simulator + Android ADB)** *(completado)*
   - Captura directa desde simuladores iOS (`xcrun simctl`) y dispositivos/emuladores Android (`adb`).
   - Flujo rápido por etapas: 1) capturar pantalla → 2) dejar nota simple o redactar título y descripción navegando con `Tab` y ordenar la secuencia → 3) elegir plantilla al final para generar los slides.
-- [ ] **3C — Animación 3D y Exportación a Video (estilo Rotato)**
-  - Keyframes de cámara con curvas suaves predefinidas (*Ease In-Out*, *Spring*, *Expo Out*, *Lineal*) y presets de animación.
-  - Soporte de video en la pantalla del dispositivo (`VideoMaterial`) y exportación determinista frame-a-frame a MP4 (H.264/HEVC) y ProRes 4444 transparente (`AVAssetWriter`).
+- [x] **3C — Animación 3D y Exportación a Video (estilo Rotato)** *(completado)*
+  - Keyframes de cámara (Inicio → Fin) con 5 curvas suaves predefinidas (*Ease In-Out*, *Expo Out*, *Spring*, *Sine*, *Lineal*), 5 presets de movimiento (*Giro Hero*, *Zoom Dramático*, *Flotación*, *Vuelta 360°*, *Isométrico*), loop *Ida y vuelta* y barra flotante de reproducción + scrubber en el viewport.
+  - Exportación determinista fotograma a fotograma con `RealityRenderer` + Metal (MSAA 4×) a **MP4 H.264**, **MP4 HEVC** y **MOV ProRes 4444 con canal alfa transparente real** (`AVAssetWriter`), persistencia en `.chan` y automatización vía `mockup3d_render_video`.
 - [x] **3D — CLI (`chanchan-cli`) y Servidor MCP** *(completado)*
-  - Binario nativo Swift `chanchan-cli` con comandos directos y servidor MCP JSON-RPC 2.0 por `stdio` (14 herramientas).
-  - Control total por agente: dispositivos/captura, rotación 3D en todos los ejes, formatos `png`/`jpeg`/`heic`/`tiff`, lectura de notas del Modo Recolección en `.chan`, redacción de título/descripción, reordenamiento, generación de slides con plantilla, multi-idioma y exportación en lote.
+  - Binario nativo Swift `chanchan-cli` con comandos directos y servidor MCP JSON-RPC 2.0 por `stdio` (15 herramientas).
+  - Control total por agente: dispositivos/captura, rotación 3D en todos los ejes, animación y renderizado de video 3D, formatos `png`/`jpeg`/`heic`/`tiff`, lectura de notas del Modo Recolección en `.chan`, redacción de título/descripción, reordenamiento, generación de slides con plantilla, multi-idioma y exportación en lote.
 
 ## Fase 4 — Realismo y Escenarios (Backlog futuro — baja prioridad por ahora)
 - [ ] Aumentar el realismo geométrico y de materiales de los dispositivos 3D (micro-textura de titanio cepillado, puertos/altavoces, óptica multicapa en cámaras, modelos USDZ de alta fidelidad).

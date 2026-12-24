@@ -52,6 +52,7 @@ struct ChanProjectManifest: Codable, Sendable {
         var exportPreset: ExportResolutionPreset
         var screenAssetFilename: String?
         var screenImageName: String
+        var animation: MockupAnimationConfig?
     }
 
     struct StoreProjectDTO: Codable, Sendable {
@@ -171,7 +172,8 @@ enum ChanProjectIO {
             viewportBackground: sceneState.viewportBackground,
             exportPreset: sceneState.exportPreset,
             screenAssetFilename: mockupScreenFile,
-            screenImageName: sceneState.screenImageName
+            screenImageName: sceneState.screenImageName,
+            animation: sceneState.animation
         )
 
         // 2. Store slides + localized screen overrides
@@ -335,6 +337,9 @@ enum ChanProjectIO {
         sceneState.exportPreset = m.exportPreset
         sceneState.screenImageName = m.screenImageName
         sceneState.screenImage = loadAsset(m.screenAssetFilename) ?? ScreenTextureProvider.makeSampleScreenImage(for: mDevice)
+        sceneState.animation = m.animation ?? AnimationMotionPreset.heroReveal.makeConfig()
+        sceneState.isPlayingAnimation = false
+        sceneState.animationProgress = 0.0
         sceneState.geometryRevision += 1
         sceneState.materialRevision += 1
         sceneState.lightingRevision += 1

@@ -20,6 +20,12 @@ final class MockupSceneState {
     var viewportBackground: ViewportBackgroundStyle = .studioDark
     var exportPreset: ExportResolutionPreset = .mockupHD
 
+    // 3D Animation & Video state
+    var animation: MockupAnimationConfig = AnimationMotionPreset.heroReveal.makeConfig()
+    var isPlayingAnimation: Bool = false
+    var animationProgress: Double = 0.0
+    var showAnimationTimeline: Bool = false
+
     var screenImage: CGImage?
     var screenImageName: String = "Pantalla de ejemplo"
 
@@ -32,6 +38,7 @@ final class MockupSceneState {
 
     // UI action flags
     var showExportSheet: Bool = false
+    var showVideoExportSheet: Bool = false
     var requestOpenScreenPicker: Bool = false
     var requestOpenUSDZPicker: Bool = false
     var statusMessage: String?
@@ -109,5 +116,39 @@ final class MockupSceneState {
     func updateLighting(preset: StudioLightingPreset) {
         lightingPreset = preset
         lightingRevision += 1
+    }
+
+    // MARK: - 3D Animation Controls
+
+    func applyAnimationPreset(_ preset: AnimationMotionPreset) {
+        animation = preset.makeConfig()
+        animationProgress = 0.0
+        showAnimationTimeline = true
+        cameraPose = animation.pose(atNormalizedTime: 0.0)
+        selectedPreset = nil
+        statusMessage = "Animación: \(preset.title)"
+    }
+
+    func captureStartKeyframe() {
+        animation.startPose = cameraPose
+        animation.activePreset = nil
+        animationProgress = 0.0
+        showAnimationTimeline = true
+        statusMessage = "Keyframe de Inicio guardado"
+    }
+
+    func captureEndKeyframe() {
+        animation.endPose = cameraPose
+        animation.activePreset = nil
+        animationProgress = 1.0
+        showAnimationTimeline = true
+        statusMessage = "Keyframe de Fin guardado"
+    }
+
+    func scrubAnimation(to progress: Double) {
+        let clamped = max(0.0, min(1.0, progress))
+        animationProgress = clamped
+        cameraPose = animation.pose(atNormalizedTime: clamped)
+        selectedPreset = nil
     }
 }
