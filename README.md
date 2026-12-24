@@ -41,11 +41,11 @@ An open-source, native macOS **alternative to Rotato and AppMockUp Studio**, bui
 - **Floating timeline bar** with live playback, scrubber, and `A`/`B` jumps.
 - **Deterministic frame-by-frame export (`⌘⇧E`)** via `RealityRenderer` + Metal (`MSAA 4×`) → `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)**, and **MOV ProRes 4444 with real alpha transparency** (`1080p`, `4K`, `9:16`, `1:1`). Saved inside `.chan`.
 
-### Phase 3D — CLI (`chanchan-cli`) & MCP Server (`v0.6.0`)
+### Phase 3D — CLI (`chanchan-cli`) & MCP Server (`v0.7.0`)
 Native Swift binary sharing Chanchan's core engine, exposing **15 JSON-RPC 2.0 MCP tools** over `stdio` and direct CLI invocation:
 - **Devices:** `devices_list`, `device_capture`
 - **Projects:** `project_create`, `project_inspect`
-- **3D Mockups & Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (all rotation axes, 6 HDRI presets, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alpha)
+- **3D Mockups & Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (all rotation axes, 6 HDRI presets, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, multi-keyframe `keyframes`, animated `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alpha)
 - **Collector Mode + Agent Authoring:** `collector_add_capture`, `collector_update_item` (turn raw user notes into store titles/descriptions), `collector_reorder`, `collector_generate_slides`
 - **Stores & Multi-Language:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
 
@@ -59,6 +59,10 @@ Native Swift binary sharing Chanchan's core engine, exposing **15 JSON-RPC 2.0 M
 - **iPad Pro 13" (M4)** in procedural 3D & 2D (quad speakers, top power button, dual rear camera plateau with LiDAR & flash, *Space Black* / *Silver*, adaptive 2-column iPadOS sample UI).
 - **MacBook Pro 16"** in procedural 3D & 2D (unibody aluminum deck, procedural keyboard & Force Touch trackpad, hinge barrel, front thumb-scoop, side MagSafe/USB-C/HDMI ports, centered display notch, wide 2D aluminum base lip, adaptive 16:10 macOS studio window sample UI).
 - **New store presets:** `App Store iPad 13"` (`2064 × 2752`) and `Mac App Store` (`2880 × 1800`).
+
+### Phase 6 — Animated Video Text Overlays & Multi-Keyframe Timeline
+- **Kinetic typography overlays** (`Left Split`, `Right Split`, `Top Center`, `Lower-Third`) with *Fade Slide Up*, *Soft Spring Pop*, *Stagger Lines*, and *Static* animations, inline `*word*` accent highlighting, configurable `Appear / Disappear` timing, and 1:1 WYSIWYG parity across live viewport, PNG, MP4, and transparent ProRes 4444 exports.
+- **Multi-keyframe camera storyboards** (3+ waypoints with `+ KF`, jump/delete chips) plus 2 multi-beat presets (*3-Beat Showcase* and *Orbit & Zoom*), saved in `.chan` and controllable via MCP (`keyframes` and `textOverlay`).
 
 ---
 

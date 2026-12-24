@@ -21,6 +21,8 @@ struct InspectorView: View {
                 Divider()
                 animationSection
                 Divider()
+                textOverlaySection
+                Divider()
                 sceneSection
             }
             .padding(16)
@@ -346,7 +348,7 @@ struct InspectorView: View {
                 }
             }
 
-            // Keyframes A -> B
+            // Keyframes A -> B + multi-waypoint storyboard
             VStack(spacing: 6) {
                 HStack(spacing: 6) {
                     Button {
@@ -388,6 +390,52 @@ struct InspectorView: View {
                     }
                     .controlSize(.small)
                     .help("Ir a la pose de Fin")
+                }
+
+                Button {
+                    state.addKeyframeAtCurrentTime()
+                } label: {
+                    Label("Añadir Keyframe aquí", systemImage: "plus.diamond")
+                        .frame(maxWidth: .infinity)
+                }
+                .controlSize(.small)
+
+                let kfs = state.animation.effectiveKeyframes
+                if kfs.count >= 2 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 5) {
+                            ForEach(Array(kfs.enumerated()), id: \.element.id) { idx, kf in
+                                let isEndpoint = (idx == 0 || idx == kfs.count - 1)
+                                let isActive = abs(state.animationProgress - kf.time) < 0.03
+                                HStack(spacing: 3) {
+                                    Button {
+                                        state.jumpToKeyframe(kf)
+                                    } label: {
+                                        Text(kf.label.isEmpty ? String(format: "%.1fs", kf.time * state.animation.duration) : kf.label)
+                                            .font(.caption2.weight(.medium))
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    if !isEndpoint {
+                                        Button {
+                                            state.removeKeyframe(id: kf.id)
+                                        } label: {
+                                            Image(systemName: "xmark")
+                                                .font(.system(size: 8, weight: .bold))
+                                        }
+                                        .buttonStyle(.plain)
+                                        .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(
+                                    isActive ? Color.accentColor.opacity(0.24) : Color.secondary.opacity(0.12),
+                                    in: Capsule()
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -448,6 +496,121 @@ struct InspectorView: View {
                 .controlSize(.small)
             }
         }
+    }
+
+    // MARK: - Animated Video Text Overlays
+
+    private var textOverlaySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeader("Títulos en Video", systemImage: "textformat.alt")
+
+            Toggle("Mostrar texto animado", isOn: $state.textOverlay.isEnabled)
+                .font(.subheadline)
+
+            if state.textOverlay.isEnabled {
+                Picker("Posición", selection: $state.textOverlay.position) {
+                    ForEach(VideoOverlayPosition.allCases) { pos in
+                        Text(pos.title).tag(pos)
+                    }
+                }
+
+                Picker("Animación", selection: Binding(
+                    get: { state.textOverlay.animation },
+                    set: { state.textOverlay.animation = $0 }
+                )) {
+                    ForEach(VideoOverlayAnimation.allCases) { anim in
+                        Text(anim.title).tag(anim)
+                    }
+                }
+
+                Picker("Tipografía", selection: $state.textOverlay.fontFamily) {
+                    ForEach(StoreFontFamily.allCases) { font in
+                        Text(font.title).tag(font)
+                    }
+                }
+
+                TextField("Antetítulo", text: $state.textOverlay.eyebrow)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption)
+
+                TextField("Título (*palabra* = acento)", text: $state.textOverlay.headline)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption)
+
+                TextField("Subtítulo", text: $state.textOverlay.subtitle)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption)
+
+                HStack(spacing: 12) {
+                    ColorPicker("Texto", selection: rgbaBinding(\.textColor), supportsOpacity: false)
+                        .font(.caption)
+                    ColorPicker("Acento", selection: rgbaBinding(\.accentColor), supportsOpacity: false)
+                        .font(.caption)
+                }
+
+                sliderRow(
+                    label: "Escala de título",
+                    value: Binding(
+                        get: { Float(state.textOverlay.headlineScale * 100) },
+                        set: { state.textOverlay.headlineScale = Double($0 / 100) }
+                    ),
+                    range: 60...150,
+                    format: "%.0f%%"
+                )
+
+                sliderRow(
+                    label: "Aparece en",
+                    value: Binding(
+                        get: { Float(state.textOverlay.appearAt * 100) },
+                        set: { state.textOverlay.appearAt = Double($0 / 100) }
+                    ),
+                    range: 0...85,
+                    format: "%.0f%%"
+                )
+
+                sliderRow(
+                    label: "Desaparece en",
+                    value: Binding(
+                        get: { Float(state.textOverlay.disappearAt * 100) },
+                        set: { state.textOverlay.disappearAt = Double($0 / 100) }
+                    ),
+                    range: 15...100,
+                    format: "%.0f%%"
+                )
+
+                Button {
+                    switch state.textOverlay.position {
+                    case .leftSplit:
+                        state.cameraPose.panX = -0.045
+                    case .rightSplit:
+                        state.cameraPose.panX = 0.045
+                    case .topCenter, .bottomCenter:
+                        state.cameraPose.panX = 0.0
+                    }
+                    state.selectedPreset = nil
+                } label: {
+                    Label("Ajustar encuadre al texto", systemImage: "rectangle.split.2x1")
+                        .frame(maxWidth: .infinity)
+                }
+                .controlSize(.small)
+            }
+        }
+    }
+
+    private func rgbaBinding(_ keyPath: WritableKeyPath<VideoTextOverlayConfig, RGBAColor>) -> Binding<Color> {
+        Binding(
+            get: { state.textOverlay[keyPath: keyPath].swiftUIColor },
+            set: { newColor in
+                if let ns = NSColor(newColor).usingColorSpace(.sRGB) {
+                    state.textOverlay[keyPath: keyPath] = RGBAColor(
+                        r: Double(ns.redComponent),
+                        g: Double(ns.greenComponent),
+                        b: Double(ns.blueComponent),
+                        a: 1.0
+                    )
+                }
+            }
+        )
     }
 
     // MARK: - Lighting & Background

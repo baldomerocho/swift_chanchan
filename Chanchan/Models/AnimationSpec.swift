@@ -53,6 +53,8 @@ enum AnimationMotionPreset: String, CaseIterable, Identifiable, Codable, Sendabl
     case gentleFloat
     case turntable360
     case isometricSweep
+    case showcaseStory
+    case orbitAndZoom
 
     var id: String { rawValue }
 
@@ -63,6 +65,8 @@ enum AnimationMotionPreset: String, CaseIterable, Identifiable, Codable, Sendabl
         case .gentleFloat: return "Flotación"
         case .turntable360: return "Vuelta 360°"
         case .isometricSweep: return "Isométrico"
+        case .showcaseStory: return "Historia 3-Tiempos"
+        case .orbitAndZoom: return "Órbita y Zoom"
         }
     }
 
@@ -73,6 +77,8 @@ enum AnimationMotionPreset: String, CaseIterable, Identifiable, Codable, Sendabl
         case .gentleFloat: return "water.waves"
         case .turntable360: return "arrow.trianglehead.2.clockwise.rotate.90"
         case .isometricSweep: return "cube"
+        case .showcaseStory: return "sparkles.tv"
+        case .orbitAndZoom: return "video.badge.waveform"
         }
     }
 
@@ -127,6 +133,42 @@ enum AnimationMotionPreset: String, CaseIterable, Identifiable, Codable, Sendabl
                 easing: .springSoft,
                 pingPong: false,
                 activePreset: .isometricSweep
+            )
+        case .showcaseStory:
+            let p0 = CameraPreset.heroLeft.pose
+            let p1 = CameraPose(yaw: 12, pitch: 14, roll: -6, distance: 0.27, fov: 32)
+            let p2 = CameraPose(yaw: 24, pitch: 4, roll: 2, distance: 0.36, fov: 32)
+            return MockupAnimationConfig(
+                startPose: p0,
+                endPose: p2,
+                duration: 4.5,
+                fps: 30,
+                easing: .easeInOutCubic,
+                pingPong: false,
+                activePreset: .showcaseStory,
+                waypoints: [
+                    AnimationKeyframe(time: 0.0, pose: p0, label: "Hero Izq."),
+                    AnimationKeyframe(time: 0.50, pose: p1, label: "Detalle"),
+                    AnimationKeyframe(time: 1.0, pose: p2, label: "Hero Der.")
+                ]
+            )
+        case .orbitAndZoom:
+            let p0 = CameraPose(yaw: -16, pitch: 4, roll: 0, distance: 0.42, fov: 34)
+            let p1 = CameraPose(yaw: 156, pitch: 10, roll: -4, distance: 0.35, fov: 34)
+            let p2 = CameraPose(yaw: -24, pitch: 6, roll: 3, distance: 0.34, fov: 32)
+            return MockupAnimationConfig(
+                startPose: p0,
+                endPose: p2,
+                duration: 5.0,
+                fps: 30,
+                easing: .easeInOutCubic,
+                pingPong: false,
+                activePreset: .orbitAndZoom,
+                waypoints: [
+                    AnimationKeyframe(time: 0.0, pose: p0, label: "Frontal"),
+                    AnimationKeyframe(time: 0.48, pose: p1, label: "Trasera"),
+                    AnimationKeyframe(time: 1.0, pose: p2, label: "Cierre")
+                ]
             )
         }
     }
@@ -195,6 +237,13 @@ enum VideoExportResolution: String, CaseIterable, Identifiable, Codable, Sendabl
     }
 }
 
+struct AnimationKeyframe: Identifiable, Equatable, Codable, Sendable {
+    var id: UUID = UUID()
+    var time: Double
+    var pose: CameraPose
+    var label: String = ""
+}
+
 struct MockupAnimationConfig: Equatable, Codable, Sendable {
     var startPose: CameraPose
     var endPose: CameraPose
@@ -203,6 +252,17 @@ struct MockupAnimationConfig: Equatable, Codable, Sendable {
     var easing: AnimationEasingCurve
     var pingPong: Bool
     var activePreset: AnimationMotionPreset?
+    var waypoints: [AnimationKeyframe]? = nil
+
+    var effectiveKeyframes: [AnimationKeyframe] {
+        if let waypoints, waypoints.count >= 2 {
+            return waypoints.sorted { $0.time < $1.time }
+        }
+        return [
+            AnimationKeyframe(time: 0.0, pose: startPose, label: "Inicio"),
+            AnimationKeyframe(time: 1.0, pose: endPose, label: "Fin")
+        ]
+    }
 
     func pose(atNormalizedTime rawT: Double) -> CameraPose {
         let clamped = max(0.0, min(1.0, rawT))
@@ -212,20 +272,45 @@ struct MockupAnimationConfig: Equatable, Codable, Sendable {
         } else {
             localT = clamped
         }
-        let k = Float(easing.evaluate(localT))
+
+        let frames = effectiveKeyframes
+        guard frames.count >= 2 else { return startPose }
+
+        let k0: AnimationKeyframe
+        let k1: AnimationKeyframe
+        if localT <= frames[0].time {
+            return frames[0].pose
+        } else if localT >= frames[frames.count - 1].time {
+            return frames[frames.count - 1].pose
+        } else {
+            var found0 = frames[0]
+            var found1 = frames[1]
+            for i in 0..<(frames.count - 1) {
+                if localT >= frames[i].time && localT <= frames[i + 1].time {
+                    found0 = frames[i]
+                    found1 = frames[i + 1]
+                    break
+                }
+            }
+            k0 = found0
+            k1 = found1
+        }
+
+        let segT = (localT - k0.time) / max(1e-5, k1.time - k0.time)
+        let k = Float(easing.evaluate(segT))
 
         func lerp(_ a: Float, _ b: Float) -> Float {
             a + (b - a) * k
         }
 
         return CameraPose(
-            yaw: lerp(startPose.yaw, endPose.yaw),
-            pitch: max(-85, min(85, lerp(startPose.pitch, endPose.pitch))),
-            roll: lerp(startPose.roll, endPose.roll),
-            distance: max(0.18, min(1.2, lerp(startPose.distance, endPose.distance))),
-            fov: max(14, min(75, lerp(startPose.fov, endPose.fov))),
-            panX: lerp(startPose.panX, endPose.panX),
-            panY: lerp(startPose.panY, endPose.panY)
+            yaw: lerp(k0.pose.yaw, k1.pose.yaw),
+            pitch: max(-85, min(85, lerp(k0.pose.pitch, k1.pose.pitch))),
+            roll: lerp(k0.pose.roll, k1.pose.roll),
+            distance: max(0.18, min(1.2, lerp(k0.pose.distance, k1.pose.distance))),
+            fov: max(14, min(75, lerp(k0.pose.fov, k1.pose.fov))),
+            panX: lerp(k0.pose.panX, k1.pose.panX),
+            panY: lerp(k0.pose.panY, k1.pose.panY)
         )
     }
 

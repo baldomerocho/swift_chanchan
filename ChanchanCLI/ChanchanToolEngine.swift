@@ -275,7 +275,8 @@ final class ChanchanToolEngine {
                 "showShadow": ctx.scene.showShadow,
                 "viewportBackground": ctx.scene.viewportBackground.rawValue,
                 "exportPreset": ctx.scene.exportPreset.rawValue,
-                "animation": animationDict(ctx.scene.animation)
+                "animation": animationDict(ctx.scene.animation),
+                "textOverlay": textOverlayDict(ctx.scene.textOverlay)
             ],
             "collector": [
                 "count": collectorList.count,
@@ -326,7 +327,8 @@ final class ChanchanToolEngine {
             "viewportBackground": ctx.scene.viewportBackground.rawValue,
             "exportPreset": ctx.scene.exportPreset.rawValue,
             "screenImageName": ctx.scene.screenImageName,
-            "animation": animationDict(ctx.scene.animation)
+            "animation": animationDict(ctx.scene.animation),
+            "textOverlay": textOverlayDict(ctx.scene.textOverlay)
         ]
         if let vp = ctx.scene.screenVideoURL?.path {
             res["screenVideoPath"] = vp
@@ -432,6 +434,7 @@ final class ChanchanToolEngine {
             showShadow: scene.showShadow,
             background: background,
             animation: scene.animation,
+            textOverlay: scene.textOverlay,
             codec: codec,
             width: width,
             height: height
@@ -563,6 +566,59 @@ final class ChanchanToolEngine {
         }
         if let pp = boolArg(args, "pingPong") {
             scene.animation.pingPong = pp
+        }
+        if let kfArray = args["keyframes"] as? [[String: Any]], kfArray.count >= 2 {
+            var parsed: [AnimationKeyframe] = []
+            for (idx, item) in kfArray.enumerated() {
+                let defaultT = kfArray.count > 1 ? Double(idx) / Double(kfArray.count - 1) : 0.0
+                let t = max(0.0, min(1.0, doubleArg(item, "time") ?? defaultT))
+                let pose = applyPoseDict(item, base: scene.cameraPose)
+                let label = stringArg(item, "label") ?? String(format: "%.1fs", t * scene.animation.duration)
+                parsed.append(AnimationKeyframe(time: t, pose: pose, label: label))
+            }
+            parsed.sort { $0.time < $1.time }
+            scene.animation.waypoints = parsed
+            scene.animation.startPose = parsed.first!.pose
+            scene.animation.endPose = parsed.last!.pose
+            scene.animation.activePreset = nil
+        }
+
+        // Animated Video Text Overlay configuration
+        if let ovDict = args["textOverlay"] as? [String: Any] {
+            var ov = scene.textOverlay
+            if let e = stringArg(ovDict, "eyebrow") { ov.eyebrow = e }
+            if let h = stringArg(ovDict, "headline") { ov.headline = h }
+            if let s = stringArg(ovDict, "subtitle") { ov.subtitle = s }
+            if let posStr = stringArg(ovDict, "position"), let pos = VideoOverlayPosition(rawValue: posStr) {
+                ov.position = pos
+            }
+            if let animStr = stringArg(ovDict, "animation"), let anim = VideoOverlayAnimation(rawValue: animStr) {
+                ov.animation = anim
+            }
+            if let fontStr = stringArg(ovDict, "fontFamily"), let font = StoreFontFamily(rawValue: fontStr) {
+                ov.fontFamily = font
+            }
+            if let scale = doubleArg(ovDict, "headlineScale") {
+                ov.headlineScale = max(0.6, min(1.5, scale))
+            }
+            if let appear = doubleArg(ovDict, "appearAt") {
+                ov.appearAt = max(0.0, min(0.90, appear))
+            }
+            if let disappear = doubleArg(ovDict, "disappearAt") {
+                ov.disappearAt = max(0.15, min(1.0, disappear))
+            }
+            if let hex = stringArg(ovDict, "textColor"), let c = parseHexColor(hex) {
+                ov.textColor = c
+            }
+            if let hex = stringArg(ovDict, "accentColor"), let c = parseHexColor(hex) {
+                ov.accentColor = c
+            }
+            if let enabled = boolArg(ovDict, "isEnabled") {
+                ov.isEnabled = enabled
+            } else if stringArg(ovDict, "headline") != nil || stringArg(ovDict, "subtitle") != nil {
+                ov.isEnabled = true
+            }
+            scene.textOverlay = ov
         }
     }
 
@@ -991,12 +1047,45 @@ final class ChanchanToolEngine {
             "fps": a.fps,
             "totalFrames": a.totalFrames,
             "easing": a.easing.rawValue,
-            "pingPong": a.pingPong
+            "pingPong": a.pingPong,
+            "keyframes": a.effectiveKeyframes.map { kf in
+                var k = poseDict(kf.pose)
+                k["id"] = kf.id.uuidString
+                k["time"] = kf.time
+                k["label"] = kf.label
+                return k
+            }
         ]
         if let preset = a.activePreset {
             dict["activePreset"] = preset.rawValue
         }
         return dict
+    }
+
+    private func textOverlayDict(_ ov: VideoTextOverlayConfig) -> [String: Any] {
+        [
+            "isEnabled": ov.isEnabled,
+            "eyebrow": ov.eyebrow,
+            "headline": ov.headline,
+            "subtitle": ov.subtitle,
+            "position": ov.position.rawValue,
+            "animation": ov.animation.rawValue,
+            "fontFamily": ov.fontFamily.rawValue,
+            "headlineScale": ov.headlineScale,
+            "appearAt": ov.appearAt,
+            "disappearAt": ov.disappearAt
+        ]
+    }
+
+    private func parseHexColor(_ raw: String) -> RGBAColor? {
+        let hex = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "#", with: "")
+        guard hex.count == 6, let val = UInt32(hex, radix: 16) else { return nil }
+        return RGBAColor(
+            r: Double((val >> 16) & 0xFF) / 255.0,
+            g: Double((val >> 8) & 0xFF) / 255.0,
+            b: Double(val & 0xFF) / 255.0,
+            a: 1.0
+        )
     }
 
     private func parseImageFormat(_ raw: String?) -> ExportImageFormat? {

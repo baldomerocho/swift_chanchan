@@ -23,6 +23,7 @@ final class MockupSceneState {
 
     // 3D Animation & Video state
     var animation: MockupAnimationConfig = AnimationMotionPreset.heroReveal.makeConfig()
+    var textOverlay: VideoTextOverlayConfig = VideoTextOverlayConfig()
     var isPlayingAnimation: Bool = false
     var animationProgress: Double = 0.0
     var showAnimationTimeline: Bool = false
@@ -145,6 +146,11 @@ final class MockupSceneState {
 
     func captureStartKeyframe() {
         animation.startPose = cameraPose
+        if var wps = animation.waypoints, !wps.isEmpty {
+            wps.sort { $0.time < $1.time }
+            wps[0].pose = cameraPose
+            animation.waypoints = wps
+        }
         animation.activePreset = nil
         animationProgress = 0.0
         showAnimationTimeline = true
@@ -153,10 +159,54 @@ final class MockupSceneState {
 
     func captureEndKeyframe() {
         animation.endPose = cameraPose
+        if var wps = animation.waypoints, !wps.isEmpty {
+            wps.sort { $0.time < $1.time }
+            wps[wps.count - 1].pose = cameraPose
+            animation.waypoints = wps
+        }
         animation.activePreset = nil
         animationProgress = 1.0
         showAnimationTimeline = true
         statusMessage = "Keyframe de Fin guardado"
+    }
+
+    func addKeyframeAtCurrentTime() {
+        var wps = animation.effectiveKeyframes
+        let t = max(0.0, min(1.0, animationProgress))
+        let label = String(format: "%.1fs", t * animation.duration)
+        if let idx = wps.firstIndex(where: { abs($0.time - t) <= 0.03 }) {
+            wps[idx].pose = cameraPose
+            if idx != 0 && idx != wps.count - 1 {
+                wps[idx].label = label
+            }
+        } else {
+            wps.append(AnimationKeyframe(time: t, pose: cameraPose, label: label))
+        }
+        wps.sort { $0.time < $1.time }
+        animation.waypoints = wps
+        animation.startPose = wps.first!.pose
+        animation.endPose = wps.last!.pose
+        animation.activePreset = nil
+        showAnimationTimeline = true
+        statusMessage = "Keyframe añadido en \(label)"
+    }
+
+    func removeKeyframe(id: UUID) {
+        var wps = animation.effectiveKeyframes
+        guard wps.count > 2 else { return }
+        wps.removeAll { $0.id == id }
+        guard wps.count >= 2 else { return }
+        wps.sort { $0.time < $1.time }
+        animation.waypoints = wps
+        animation.startPose = wps.first!.pose
+        animation.endPose = wps.last!.pose
+        animation.activePreset = nil
+    }
+
+    func jumpToKeyframe(_ kf: AnimationKeyframe) {
+        isPlayingAnimation = false
+        scrubAnimation(to: kf.time)
+        showAnimationTimeline = true
     }
 
     func scrubAnimation(to progress: Double) {

@@ -151,6 +151,9 @@ struct VideoExportSheetView: View {
                         if state.animation.pingPong {
                             Label("Ida y vuelta", systemImage: "repeat")
                         }
+                        if state.textOverlay.isEnabled {
+                            Label("Títulos animados: \(state.textOverlay.animation.title)", systemImage: "textformat.alt")
+                        }
                         Label(state.isUsingCustomUSDZ ? "Modelo USDZ" : state.selectedDevice.name, systemImage: "iphone")
                     }
                 }
@@ -294,6 +297,7 @@ struct VideoExportSheetView: View {
             showShadow: state.showShadow,
             background: exportBackground,
             animation: state.animation,
+            textOverlay: state.textOverlay,
             codec: codec,
             width: resolution.width,
             height: resolution.height

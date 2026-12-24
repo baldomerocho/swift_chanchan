@@ -71,7 +71,7 @@ final class ChanchanMCPServer {
                     ],
                     "serverInfo": [
                         "name": "chanchan-mcp",
-                        "version": "0.6.0"
+                        "version": "0.7.0"
                     ]
                 ]
             ]
@@ -173,6 +173,44 @@ final class ChanchanMCPServer {
         let animationCurves = AnimationEasingCurve.allCases.map(\.rawValue)
         let videoCodecs = VideoExportCodec.allCases.map(\.rawValue)
         let videoResolutions = VideoExportResolution.allCases.map(\.rawValue)
+        let overlayPositions = VideoOverlayPosition.allCases.map(\.rawValue)
+        let overlayAnimations = VideoOverlayAnimation.allCases.map(\.rawValue)
+        let keyframeArraySchema: [String: Any] = [
+            "type": "array",
+            "description": "Secuencia multi-keyframe (2 o más puntos). Cada objeto acepta: time (0–1), label, yaw, pitch, roll, distance, fov, panX, panY.",
+            "items": [
+                "type": "object",
+                "properties": [
+                    "time": prop("number", "Tiempo normalizado (0.0 a 1.0)."),
+                    "label": prop("string", "Etiqueta opcional del keyframe."),
+                    "yaw": prop("number", "Rotación horizontal en grados."),
+                    "pitch": prop("number", "Elevación vertical en grados."),
+                    "roll": prop("number", "Inclinación eje Z en grados."),
+                    "distance": prop("number", "Distancia en metros."),
+                    "fov": prop("number", "FOV en grados."),
+                    "panX": prop("number", "Desplazamiento X en metros."),
+                    "panY": prop("number", "Desplazamiento Y en metros.")
+                ]
+            ]
+        ]
+        let textOverlaySchema: [String: Any] = [
+            "type": "object",
+            "description": "Superposición de títulos animados en video/imagen.",
+            "properties": [
+                "isEnabled": prop("boolean", "Mostrar títulos animados."),
+                "eyebrow": prop("string", "Antetítulo superior."),
+                "headline": prop("string", "Título principal (*palabra* = acento)."),
+                "subtitle": prop("string", "Subtítulo descriptivo."),
+                "position": enumProp(overlayPositions, "Ubicación del texto."),
+                "animation": enumProp(overlayAnimations, "Animación de entrada/salida."),
+                "fontFamily": enumProp(fonts, "Tipografía."),
+                "headlineScale": prop("number", "Escala del título (0.6 a 1.5)."),
+                "appearAt": prop("number", "Momento de aparición (0.0 a 0.9)."),
+                "disappearAt": prop("number", "Momento de salida (0.15 a 1.0)."),
+                "textColor": prop("string", "Color hex #RRGGBB del texto."),
+                "accentColor": prop("string", "Color hex #RRGGBB de acento.")
+            ]
+        ]
         let poseObjectSchema: [String: Any] = [
             "type": "object",
             "description": "Pose de cámara 3D con propiedades opcionales: yaw, pitch, roll, distance, fov, panX, panY.",
@@ -259,6 +297,8 @@ final class ChanchanMCPServer {
                     "animationPreset": enumProp(animationPresets, "Preset de movimiento 3D predefinido."),
                     "startPose": poseObjectSchema,
                     "endPose": poseObjectSchema,
+                    "keyframes": keyframeArraySchema,
+                    "textOverlay": textOverlaySchema,
                     "easing": enumProp(animationCurves, "Curva de suavizado de la animación."),
                     "duration": prop("number", "Duración de la animación en segundos (0.5 a 20)."),
                     "fps": prop("integer", "Fotogramas por segundo (30 o 60)."),
@@ -295,6 +335,7 @@ final class ChanchanMCPServer {
                     "exportPreset": enumProp(exportPresets, "Preset de resolución."),
                     "width": prop("integer", "Ancho exacto en píxeles (sobrescribe exportPreset)."),
                     "height": prop("integer", "Alto exacto en píxeles (sobrescribe exportPreset)."),
+                    "textOverlay": textOverlaySchema,
                     "format": enumProp(formats, "Formato de salida: png, jpeg, heic o tiff."),
                     "quality": prop("number", "Calidad 0.1–1.0 para jpeg/heic.")
                 ],
@@ -310,9 +351,11 @@ final class ChanchanMCPServer {
                     "screenVideoPath": prop("string", "Video MP4/MOV/M4V opcional sincronizado fotograma a fotograma en la pantalla del dispositivo."),
                     "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D."),
                     "finishId": prop("string", "ID del acabado del dispositivo."),
-                    "animationPreset": enumProp(animationPresets, "Preset de animación 3D (heroReveal, dramaticZoom, gentleFloat, turntable360, isometricSweep)."),
+                    "animationPreset": enumProp(animationPresets, "Preset de animación 3D (incluye multi-keyframe showcaseStory y orbitAndZoom)."),
                     "startPose": poseObjectSchema,
                     "endPose": poseObjectSchema,
+                    "keyframes": keyframeArraySchema,
+                    "textOverlay": textOverlaySchema,
                     "easing": enumProp(animationCurves, "Curva de suavizado (easeInOutCubic, easeOutExpo, springSoft, easeInOutSine, linear)."),
                     "duration": prop("number", "Duración del video en segundos (ej. 3.0)."),
                     "fps": prop("integer", "Fotogramas por segundo (30 o 60)."),

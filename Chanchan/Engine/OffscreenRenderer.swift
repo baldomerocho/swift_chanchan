@@ -65,10 +65,17 @@ final class OffscreenRenderer {
             environmentRotation: state.environmentRotation
         )
         let rendered3D = try await renderTransparentDevice(params: params, width: width, height: height)
+        let baseImage: CGImage
         if background.isTransparent {
-            return rendered3D
+            baseImage = rendered3D
+        } else {
+            baseImage = try composite(foreground: rendered3D, over: background, width: width, height: height)
         }
-        return try composite(foreground: rendered3D, over: background, width: width, height: height)
+        if state.textOverlay.isEnabled {
+            let previewT = state.showAnimationTimeline ? state.animationProgress : 1.0
+            return try VideoOverlayCompositor.composite(state.textOverlay, atNormalizedTime: previewT, over: baseImage)
+        }
+        return baseImage
     }
 
     func renderTransparentDevice(

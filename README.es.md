@@ -41,11 +41,11 @@ Una **alternativa open-source nativa para macOS a Rotato y AppMockUp Studio**, c
 - **Barra de línea de tiempo flotante** con reproducción en tiempo real, scrubber manual y saltos rápidos `A`/`B`.
 - **Exportación determinista (`⌘⇧E`)** con `RealityRenderer` + Metal (`MSAA 4×`) y `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)** y **MOV ProRes 4444 con canal alfa transparente real** (`1080p`, `4K`, `9:16`, `1:1`). Se guarda dentro del archivo `.chan`.
 
-### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (`v0.6.0`)
+### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (`v0.7.0`)
 Binario nativo Swift compartido con el motor de Chanchan que expone **15 herramientas MCP** por `stdio` (JSON-RPC 2.0) y ejecución directa por terminal:
 - **Dispositivos:** `devices_list`, `device_capture`
 - **Proyectos `.chan`:** `project_create`, `project_inspect`
-- **Mockup 3D y Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (todos los ejes, 6 presets HDRI, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alfa)
+- **Mockup 3D y Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (todos los ejes, 6 presets HDRI, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, multi-keyframe `keyframes`, títulos animados `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alfa)
 - **Modo Recolección + Agente:** `collector_add_capture`, `collector_update_item` (convierte notas rápidas en título + descripción), `collector_reorder`, `collector_generate_slides`
 - **Tiendas & Multi-idioma:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
 
@@ -59,6 +59,10 @@ Binario nativo Swift compartido con el motor de Chanchan que expone **15 herrami
 - **iPad Pro 13" (M4)** procedural en 3D y 2D (altavoces cuádruples, botón superior, módulo doble con LiDAR y flash, *Negro Espacial* / *Plata*, UI de ejemplo iPadOS a 2 columnas).
 - **MacBook Pro 16"** procedural en 3D y 2D (base unibody de aluminio, teclado procedural y trackpad Force Touch, bisagra, muesca frontal, puertos MagSafe/USB-C/HDMI, notch en pantalla, labio base en Marco 2D, UI de ejemplo macOS 16:10).
 - **Nuevos presets de tienda:** `App Store iPad 13"` (`2064 × 2752`) y `Mac App Store` (`2880 × 1800`).
+
+### Fase 6 — Títulos Animados en Video y Timeline Multi-Keyframe
+- **Tipografía cinética animada** (*Lateral Izquierdo*, *Lateral Derecho*, *Superior Centrado*, *Inferior*) con *Deslizar suave*, *Rebote (Spring)*, *Línea por línea* y *Estático*, resaltado `*palabra*`, tiempos `Aparece / Desaparece` y paridad 1:1 en viewport, PNG, MP4 y ProRes 4444 transparente.
+- **Storyboard multi-keyframe** (3+ puntos con botón `+ KF`, chips navegables y eliminables) más 2 nuevos presets (*Historia 3-Tiempos* y *Órbita y Zoom*), persistido en `.chan` y controlable por MCP (`keyframes` y `textOverlay`).
 
 ---
 

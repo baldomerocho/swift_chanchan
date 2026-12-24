@@ -221,6 +221,14 @@ struct ViewportView: View {
                 .task(id: syncTriggerKey) {
                     await controller.syncSceneIfNeeded(state: state)
                 }
+
+                if state.textOverlay.isEnabled {
+                    VideoOverlayCanvasView(
+                        overlay: state.textOverlay,
+                        normalizedTime: state.showAnimationTimeline ? state.animationProgress : 1.0
+                    )
+                    .allowsHitTesting(false)
+                }
             }
             .aspectRatio(canvasAspectRatio, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -411,6 +419,23 @@ struct ViewportView: View {
             .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
             .help("Ir al keyframe de Fin")
 
+            Button {
+                state.addKeyframeAtCurrentTime()
+            } label: {
+                let count = state.animation.effectiveKeyframes.count
+                HStack(spacing: 3) {
+                    Image(systemName: "plus.diamond.fill")
+                        .font(.caption2)
+                    Text(count > 2 ? "\(count)" : "KF")
+                        .font(.caption2.weight(.bold).monospacedDigit())
+                }
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+            }
+            .buttonStyle(.plain)
+            .help("Añadir keyframe intermedio en el tiempo actual")
+
             Text(String(format: "%.1fs / %.1fs", state.animationProgress * state.animation.duration, state.animation.duration))
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -558,6 +583,38 @@ struct CheckerboardView: View {
                     context.fill(Path(rect), with: .color(light))
                 }
             }
+        }
+    }
+}
+
+/// Live 1:1 kinetic typography overlay rendered with the exact same VideoOverlayCompositor used during export.
+private struct VideoOverlayCanvasView: NSViewRepresentable {
+    let overlay: VideoTextOverlayConfig
+    let normalizedTime: Double
+
+    func makeNSView(context: Context) -> OverlayNSView {
+        let view = OverlayNSView()
+        view.overlay = overlay
+        view.normalizedTime = normalizedTime
+        return view
+    }
+
+    func updateNSView(_ nsView: OverlayNSView, context: Context) {
+        nsView.overlay = overlay
+        nsView.normalizedTime = normalizedTime
+        nsView.needsDisplay = true
+    }
+
+    final class OverlayNSView: NSView {
+        var overlay: VideoTextOverlayConfig = VideoTextOverlayConfig()
+        var normalizedTime: Double = 1.0
+
+        override var isFlipped: Bool { true }
+        override var isOpaque: Bool { false }
+
+        override func draw(_ dirtyRect: NSRect) {
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+            VideoOverlayCompositor.draw(overlay, atNormalizedTime: normalizedTime, in: ctx, size: bounds.size)
         }
     }
 }

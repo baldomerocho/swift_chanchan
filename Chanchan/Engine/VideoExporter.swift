@@ -47,6 +47,7 @@ final class VideoExporter {
         let showShadow: Bool
         let background: ViewportBackgroundStyle
         let animation: MockupAnimationConfig
+        var textOverlay: VideoTextOverlayConfig? = nil
         let codec: VideoExportCodec
         let width: Int
         let height: Int
@@ -301,6 +302,8 @@ final class VideoExporter {
                 foregroundData: readbackBuffer,
                 bytesPerRow: bytesPerRow,
                 backgroundImage: preRenderedBg,
+                textOverlay: request.textOverlay,
+                normalizedTime: t,
                 colorSpace: colorSpace
             )
 
@@ -408,6 +411,8 @@ final class VideoExporter {
         foregroundData: Data,
         bytesPerRow: Int,
         backgroundImage: CGImage?,
+        textOverlay: VideoTextOverlayConfig?,
+        normalizedTime: Double,
         colorSpace: CGColorSpace
     ) throws -> CVPixelBuffer {
         var pixelBuffer: CVPixelBuffer?
@@ -441,8 +446,10 @@ final class VideoExporter {
         }
         let dstBytesPerRow = CVPixelBufferGetBytesPerRow(buffer)
 
-        // Fast zero-copy path when exporting transparent ProRes 4444 (no background composition needed!)
-        if backgroundImage == nil {
+        let hasOverlay = (textOverlay?.isEnabled ?? false)
+
+        // Fast zero-copy path when exporting transparent ProRes 4444 with no background & no overlay
+        if backgroundImage == nil && !hasOverlay {
             foregroundData.withUnsafeBytes { srcPtr in
                 guard let srcBase = srcPtr.baseAddress else { return }
                 if dstBytesPerRow == bytesPerRow {
@@ -456,7 +463,7 @@ final class VideoExporter {
             return buffer
         }
 
-        // Composite transparent 3D frame over pre-rendered studio/gradient background
+        // Composite transparent 3D frame over pre-rendered studio/gradient background (+ optional animated text overlay)
         let bgraInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
         guard let provider = CGDataProvider(data: foregroundData as CFData),
               let fgImage = CGImage(
@@ -488,8 +495,18 @@ final class VideoExporter {
         let rect = CGRect(x: 0, y: 0, width: width, height: height)
         if let bg = backgroundImage {
             ctx.draw(bg, in: rect)
+        } else {
+            ctx.clear(rect)
         }
         ctx.draw(fgImage, in: rect)
+
+        if let overlay = textOverlay, overlay.isEnabled {
+            ctx.saveGState()
+            ctx.translateBy(x: 0, y: CGFloat(height))
+            ctx.scaleBy(x: 1, y: -1)
+            VideoOverlayCompositor.draw(overlay, atNormalizedTime: normalizedTime, in: ctx, size: rect.size)
+            ctx.restoreGState()
+        }
 
         return buffer
     }

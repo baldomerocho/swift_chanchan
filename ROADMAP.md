@@ -36,3 +36,13 @@
   - Base unibody de aluminio con teclado procedural y trackpad Force Touch, bisagra, muesca frontal, puertos MagSafe/USB-C/HDMI, pantalla 16:10 con notch, labio metálico en Marco 2D y UI de ejemplo macOS.
 - [x] **Presets App Store iPad 13" (`2064×2752`) y Mac App Store (`2880×1800`)** *(completado)*
   - Integrados en el compositor de tiendas, exportación por lotes, auto-detección en Recolección y servidor MCP (`v0.6.0`).
+
+## Fase 6 — Títulos Animados en Video y Storyboard Multi-Keyframe
+- [x] **Tipografía cinética animada 1:1 en Viewport, PNG y Video** *(completado)*
+  - Posiciones *Lateral Izquierdo*, *Lateral Derecho*, *Superior Centrado* e *Inferior (Lower-Third)* con animaciones *Deslizar suave*, *Rebote (Spring)*, *Línea por línea* y *Estático*, soporte `*palabra*` acentuada, tiempos `Aparece / Desaparece` y transparencia real en ProRes 4444.
+- [x] **Timeline Multi-Keyframe (3+ puntos) y 2 nuevos presets** *(completado)*
+  - Botón `+ KF` / **Añadir Keyframe aquí**, chips navegables/eliminables y presets *Historia 3-Tiempos* (`showcaseStory`) y *Órbita y Zoom* (`orbitAndZoom`).
+  - Persistido en `.chan` y expuesto en el servidor MCP (`v0.7.0`: `keyframes` y `textOverlay`).
+
+## Backlog de Pulido Visual
+- [ ] Refinar proporciones y esbeltez del modelo 3D de MacBook Pro 16" (hacer la base y bisagra más delgadas y estilizadas).

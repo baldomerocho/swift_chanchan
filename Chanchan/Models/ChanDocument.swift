@@ -55,6 +55,7 @@ struct ChanProjectManifest: Codable, Sendable {
         var screenImageName: String
         var screenVideoPath: String?
         var animation: MockupAnimationConfig?
+        var textOverlay: VideoTextOverlayConfig?
     }
 
     struct StoreProjectDTO: Codable, Sendable {
@@ -177,7 +178,8 @@ enum ChanProjectIO {
             screenAssetFilename: mockupScreenFile,
             screenImageName: sceneState.screenImageName,
             screenVideoPath: sceneState.screenVideoURL?.path,
-            animation: sceneState.animation
+            animation: sceneState.animation,
+            textOverlay: sceneState.textOverlay
         )
 
         // 2. Store slides + localized screen overrides
@@ -348,6 +350,7 @@ enum ChanProjectIO {
             sceneState.screenVideoURL = nil
         }
         sceneState.animation = m.animation ?? AnimationMotionPreset.heroReveal.makeConfig()
+        sceneState.textOverlay = m.textOverlay ?? VideoTextOverlayConfig()
         sceneState.isPlayingAnimation = false
         sceneState.animationProgress = 0.0
         sceneState.geometryRevision += 1
