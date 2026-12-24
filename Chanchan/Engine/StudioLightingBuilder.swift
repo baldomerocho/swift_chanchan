@@ -199,24 +199,89 @@ enum StudioLightingBuilder {
                     makePanel(azimuthDeg: -154, elevationDeg: -4, rollDeg: -28, halfW: 0.060, halfH: 0.48, feather: 0.032, radiance: [3.2, 3.2, 3.3])
                 ]
             )
+
+        case .architecturalLoft:
+            return (
+                roomFloor: 0.022,
+                roomCeiling: 0.068,
+                panels: [
+                    // 2x2 architectural window-pane grid with crisp mullion dark gaps
+                    makePanel(azimuthDeg: 22, elevationDeg: 18, rollDeg: 10, halfW: 0.09, halfH: 0.16, feather: 0.016, radiance: [3.7, 3.55, 3.25]),
+                    makePanel(azimuthDeg: 38, elevationDeg: 18, rollDeg: 10, halfW: 0.09, halfH: 0.16, feather: 0.016, radiance: [3.6, 3.45, 3.15]),
+                    makePanel(azimuthDeg: 22, elevationDeg: -8, rollDeg: 10, halfW: 0.09, halfH: 0.16, feather: 0.016, radiance: [3.1, 2.95, 2.7]),
+                    makePanel(azimuthDeg: 38, elevationDeg: -8, rollDeg: 10, halfW: 0.09, halfH: 0.16, feather: 0.016, radiance: [3.0, 2.85, 2.6]),
+                    // Cool overhead skylight + soft warm floor bounce
+                    makePanel(azimuthDeg: -18, elevationDeg: 72, rollDeg: 0, halfW: 0.72, halfH: 0.22, feather: 0.12, radiance: [2.6, 2.9, 3.5]),
+                    makePanel(azimuthDeg: -60, elevationDeg: -28, rollDeg: 0, halfW: 0.45, halfH: 0.20, feather: 0.14, radiance: [1.5, 1.35, 1.15]),
+                    // Opposite side rim & rear mullion bounce for 360° orbit consistency
+                    makePanel(azimuthDeg: -98, elevationDeg: 10, rollDeg: 0, halfW: 0.10, halfH: 0.56, feather: 0.06, radiance: [2.7, 2.85, 3.1]),
+                    makePanel(azimuthDeg: 152, elevationDeg: 12, rollDeg: 16, halfW: 0.09, halfH: 0.28, feather: 0.022, radiance: [3.2, 3.1, 2.9]),
+                    makePanel(azimuthDeg: -148, elevationDeg: -4, rollDeg: -16, halfW: 0.07, halfH: 0.26, feather: 0.022, radiance: [2.4, 2.3, 2.15])
+                ]
+            )
+
+        case .neonCyber:
+            return (
+                roomFloor: 0.006,
+                roomCeiling: 0.018,
+                panels: [
+                    // Controlled slim cyan, magenta, and electric violet light tubes
+                    makePanel(azimuthDeg: 28, elevationDeg: 4, rollDeg: 34, halfW: 0.036, halfH: 0.48, feather: 0.018, radiance: [0.6, 3.6, 4.4]),
+                    makePanel(azimuthDeg: -28, elevationDeg: -2, rollDeg: -34, halfW: 0.036, halfH: 0.48, feather: 0.018, radiance: [4.2, 0.9, 3.2]),
+                    makePanel(azimuthDeg: 0, elevationDeg: 74, rollDeg: 0, halfW: 0.60, halfH: 0.12, feather: 0.08, radiance: [2.2, 1.1, 4.4]),
+                    // Intense side edge tubes for metallic chamfer glow
+                    makePanel(azimuthDeg: -94, elevationDeg: 10, rollDeg: 0, halfW: 0.09, halfH: 0.68, feather: 0.05, radiance: [0.6, 3.6, 4.4]),
+                    makePanel(azimuthDeg: 94, elevationDeg: 10, rollDeg: 0, halfW: 0.09, halfH: 0.68, feather: 0.05, radiance: [4.2, 0.9, 3.2]),
+                    // Rear neon strips for back-glass reflections
+                    makePanel(azimuthDeg: 152, elevationDeg: 6, rollDeg: 30, halfW: 0.042, halfH: 0.48, feather: 0.020, radiance: [0.6, 3.4, 4.2]),
+                    makePanel(azimuthDeg: -152, elevationDeg: -4, rollDeg: -30, halfW: 0.042, halfH: 0.48, feather: 0.020, radiance: [4.0, 0.85, 3.1])
+                ]
+            )
+
+        case .goldenSunset:
+            return (
+                roomFloor: 0.018,
+                roomCeiling: 0.042,
+                panels: [
+                    // Warm amber low-angle horizon diffuser
+                    makePanel(azimuthDeg: 32, elevationDeg: -4, rollDeg: 28, halfW: 0.068, halfH: 0.44, feather: 0.036, radiance: [4.2, 2.2, 1.1]),
+                    // Soft rose-gold fill
+                    makePanel(azimuthDeg: -28, elevationDeg: 8, rollDeg: -30, halfW: 0.062, halfH: 0.44, feather: 0.036, radiance: [3.4, 2.0, 1.8]),
+                    // Cool twilight indigo overhead bounce
+                    makePanel(azimuthDeg: 0, elevationDeg: 74, rollDeg: 0, halfW: 0.88, halfH: 0.24, feather: 0.14, radiance: [1.2, 1.6, 2.8]),
+                    // Metallic rail horizon highlights
+                    makePanel(azimuthDeg: 96, elevationDeg: 4, rollDeg: 0, halfW: 0.15, halfH: 0.56, feather: 0.08, radiance: [4.2, 2.2, 1.1]),
+                    makePanel(azimuthDeg: -96, elevationDeg: 14, rollDeg: 0, halfW: 0.13, halfH: 0.58, feather: 0.08, radiance: [1.5, 1.9, 3.1]),
+                    // Rear glass sunset bounce
+                    makePanel(azimuthDeg: 150, elevationDeg: -2, rollDeg: 28, halfW: 0.065, halfH: 0.44, feather: 0.034, radiance: [4.0, 2.1, 1.1]),
+                    makePanel(azimuthDeg: -150, elevationDeg: 8, rollDeg: -28, halfW: 0.058, halfH: 0.44, feather: 0.034, radiance: [2.8, 1.9, 2.1])
+                ]
+            )
         }
     }
 
     /// Creates an ImageBasedLight entity using the shared 32-bit float HDRI studio diffuser tent.
     static func buildIBLLightEntity(
         environment: EnvironmentResource,
-        intensityMultiplier: Float
+        intensityMultiplier: Float,
+        rotationDegrees: Float = 0
     ) -> Entity {
         let iblEntity = Entity()
         iblEntity.name = iblEntityName
         let exponent = log2(max(0.2, intensityMultiplier))
-        iblEntity.components.set(
-            ImageBasedLightComponent(
-                source: .single(environment),
-                intensityExponent: exponent
-            )
+        var iblComp = ImageBasedLightComponent(
+            source: .single(environment),
+            intensityExponent: exponent
         )
+        iblComp.inheritsRotation = true
+        iblEntity.components.set(iblComp)
+        updateIBLRotation(rotationDegrees, on: iblEntity)
         return iblEntity
+    }
+
+    /// Rotates the active HDRI environment around the vertical Y axis for zero-rebuild reflection adjustment.
+    static func updateIBLRotation(_ rotationDegrees: Float, on iblEntity: Entity?) {
+        iblEntity?.orientation = simd_quatf(angle: rotationDegrees * .pi / 180.0, axis: [0, 1, 0])
     }
 
     /// Attaches an explicit IBL receiver to the device so RealityView uses OUR HDRI diffuser studio
@@ -271,6 +336,48 @@ enum StudioLightingBuilder {
                 color: NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1),
                 intensity: 260 * scale,
                 position: [-0.45, 0.85, -0.10]
+            ))
+
+        case .architecturalLoft:
+            rig.addChild(makeDirectionalLight(
+                name: "loft_window_warm",
+                color: NSColor(srgbRed: 1.0, green: 0.94, blue: 0.86, alpha: 1),
+                intensity: 280 * scale,
+                position: [0.75, 0.50, -0.12]
+            ))
+            rig.addChild(makeDirectionalLight(
+                name: "loft_sky_cool",
+                color: NSColor(srgbRed: 0.80, green: 0.88, blue: 1.0, alpha: 1),
+                intensity: 170 * scale,
+                position: [-0.65, 0.72, -0.20]
+            ))
+
+        case .neonCyber:
+            rig.addChild(makeDirectionalLight(
+                name: "neon_cyan_rim",
+                color: NSColor(srgbRed: 0.18, green: 0.92, blue: 1.0, alpha: 1),
+                intensity: 340 * scale,
+                position: [-0.80, 0.32, -0.32]
+            ))
+            rig.addChild(makeDirectionalLight(
+                name: "neon_magenta_rim",
+                color: NSColor(srgbRed: 1.0, green: 0.24, blue: 0.78, alpha: 1),
+                intensity: 320 * scale,
+                position: [0.80, -0.10, -0.32]
+            ))
+
+        case .goldenSunset:
+            rig.addChild(makeDirectionalLight(
+                name: "sunset_amber_key",
+                color: NSColor(srgbRed: 1.0, green: 0.62, blue: 0.34, alpha: 1),
+                intensity: 340 * scale,
+                position: [0.82, 0.12, -0.22]
+            ))
+            rig.addChild(makeDirectionalLight(
+                name: "sunset_twilight_fill",
+                color: NSColor(srgbRed: 0.52, green: 0.60, blue: 0.98, alpha: 1),
+                intensity: 190 * scale,
+                position: [-0.72, 0.65, -0.28]
             ))
         }
 

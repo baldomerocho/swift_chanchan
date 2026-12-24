@@ -71,7 +71,7 @@ final class ChanchanMCPServer {
                     ],
                     "serverInfo": [
                         "name": "chanchan-mcp",
-                        "version": "0.4.0"
+                        "version": "0.5.0"
                     ]
                 ]
             ]
@@ -237,6 +237,8 @@ final class ChanchanMCPServer {
                     "finishId": prop("string", "ID del acabado metálico del dispositivo."),
                     "customUSDZPath": prop("string", "Ruta opcional a un modelo .usdz externo."),
                     "screenImagePath": prop("string", "Ruta a la imagen PNG/JPG/HEIC que se asignará a la pantalla del dispositivo."),
+                    "screenVideoPath": prop("string", "Ruta opcional a un video MP4/MOV/M4V para reproducir en la pantalla del dispositivo."),
+                    "videoTime": prop("number", "Segundo del video a extraer como miniatura/fotograma fijo (por defecto 0.0)."),
                     "cameraPreset": enumProp(cameraPresets, "Preset base de cámara 3D."),
                     "yaw": prop("number", "Rotación horizontal en grados (-180 a 180)."),
                     "pitch": prop("number", "Elevación vertical en grados (-85 a 85)."),
@@ -246,6 +248,7 @@ final class ChanchanMCPServer {
                     "panX": prop("number", "Desplazamiento horizontal de cámara en metros."),
                     "panY": prop("number", "Desplazamiento vertical de cámara en metros."),
                     "lightingPreset": enumProp(lightingPresets, "Escenario de difusores HDRI."),
+                    "environmentRotation": prop("number", "Ángulo de rotación de los reflejos HDRI en grados (0 a 360)."),
                     "lightIntensity": prop("number", "Multiplicador de intensidad de luz (0.2 a 2.5)."),
                     "glassReflectionEnabled": prop("boolean", "Activar o desactivar reflejo óptico de cristal."),
                     "glassReflectionStrength": prop("number", "Intensidad de reflejo de cristal (0.0 a 1.0)."),
@@ -270,6 +273,8 @@ final class ChanchanMCPServer {
                     "outputPath": prop("string", "Ruta del archivo de imagen a generar."),
                     "projectPath": prop("string", "Ruta opcional a un proyecto .chan base."),
                     "screenImagePath": prop("string", "Captura de pantalla a inyectar en el dispositivo."),
+                    "screenVideoPath": prop("string", "Video MP4/MOV opcional para extraer un fotograma en pantalla."),
+                    "videoTime": prop("number", "Segundo del video a renderizar (por defecto 0.0)."),
                     "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D."),
                     "finishId": prop("string", "ID del acabado del dispositivo."),
                     "cameraPreset": enumProp(cameraPresets, "Preset de cámara."),
@@ -281,6 +286,7 @@ final class ChanchanMCPServer {
                     "panX": prop("number", "Pan X en metros."),
                     "panY": prop("number", "Pan Y en metros."),
                     "lightingPreset": enumProp(lightingPresets, "Preset de difusores HDRI."),
+                    "environmentRotation": prop("number", "Ángulo de rotación de los reflejos HDRI en grados (0 a 360)."),
                     "lightIntensity": prop("number", "Intensidad de luz."),
                     "glassReflectionEnabled": prop("boolean", "Reflejo de cristal."),
                     "glassReflectionStrength": prop("number", "Intensidad de reflejo (0–1)."),
@@ -301,6 +307,7 @@ final class ChanchanMCPServer {
                     "outputPath": prop("string", "Ruta del archivo de video a generar (.mp4 o .mov)."),
                     "projectPath": prop("string", "Ruta opcional a un proyecto .chan base."),
                     "screenImagePath": prop("string", "Captura de pantalla PNG/JPG/HEIC a mostrar en el dispositivo."),
+                    "screenVideoPath": prop("string", "Video MP4/MOV/M4V opcional sincronizado fotograma a fotograma en la pantalla del dispositivo."),
                     "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D."),
                     "finishId": prop("string", "ID del acabado del dispositivo."),
                     "animationPreset": enumProp(animationPresets, "Preset de animación 3D (heroReveal, dramaticZoom, gentleFloat, turntable360, isometricSweep)."),
@@ -316,6 +323,7 @@ final class ChanchanMCPServer {
                     "height": prop("integer", "Alto exacto en píxeles (sobrescribe resolution)."),
                     "background": enumProp(backgrounds, "Fondo del video (usa transparent con proRes4444Alpha)."),
                     "lightingPreset": enumProp(lightingPresets, "Escenario de difusores HDRI."),
+                    "environmentRotation": prop("number", "Ángulo de rotación de los reflejos HDRI en grados (0 a 360)."),
                     "lightIntensity": prop("number", "Intensidad de luz."),
                     "glassReflectionEnabled": prop("boolean", "Activar reflejo de cristal."),
                     "glassReflectionStrength": prop("number", "Intensidad de reflejo de cristal (0–1)."),

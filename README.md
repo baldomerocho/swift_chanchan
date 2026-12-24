@@ -33,12 +33,17 @@ Aplicación nativa de macOS construida con **Swift 6 + SwiftUI + RealityKit + Me
 - **Exportación determinista a video (`⌘⇧E`)** con `RealityRenderer` + Metal (MSAA 4×) y `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)** y **MOV ProRes 4444 con canal alfa transparente real** en 1080p, 4K, 9:16 Reels y 1:1. La configuración de animación se guarda dentro del archivo `.chan`.
 
 ### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (para Agentes de IA)
-Binario nativo Swift compartido con el motor de Chanchan que expone **15 herramientas MCP** por `stdio` (JSON-RPC 2.0) y ejecución directa por terminal:
+Binario nativo Swift compartido con el motor de Chanchan que expone **15 herramientas MCP** (`v0.5.0`) por `stdio` (JSON-RPC 2.0) y ejecución directa por terminal:
 - **Dispositivos:** `devices_list`, `device_capture`
 - **Proyectos `.chan`:** `project_create`, `project_inspect`
-- **Mockup 3D (todos los ejes, formatos y video):** `mockup3d_configure`, `mockup3d_render` (`png` / `jpeg` / `heic` / `tiff`), `mockup3d_render_video` (MP4 H.264/HEVC y MOV ProRes 4444 transparente)
+- **Mockup 3D (todos los ejes, formatos, reflejos HDRI y video):** `mockup3d_configure`, `mockup3d_render` (`png` / `jpeg` / `heic` / `tiff`), `mockup3d_render_video` (MP4 H.264/HEVC y MOV ProRes 4444 transparente) — soporta `environmentRotation` (`0–360°`), 6 presets HDRI y `screenVideoPath` (`videoTime` para fotograma fijo)
 - **Modo Recolección + Agente:** `collector_add_capture`, `collector_update_item` (el agente lee tus notas rápidas y redacta título + descripción), `collector_reorder` (define posiciones finales), `collector_generate_slides`
 - **Tiendas & Multi-idioma:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
+
+### Fase 4 — Realismo de Hardware, Escenarios HDRI y Video en Pantalla
+- **Texturas PBR procedurales y micro-detalles:** chasis con rugosidad de titanio cepillado, cristal trasero esmerilado satinado, óptica multicapa con iris y aro especular zafiro, flash LED, LiDAR/sensor AF, auricular superior, bandas de antena, puerto USB-C inferior con rejillas de altavoz/micrófono y botón *Camera Control* en iPhone 16 Pro.
+- **6 escenarios HDRI 32-bit float + ángulo de reflejos:** añade *Loft Arquitectónico*, *Neón Controlado* y *Hora Dorada* junto al slider **Ángulo de reflejos (`0–360°`)** sincronizado en tiempo real en viewport, PNG y video (`inheritsRotation = true`).
+- **Video en pantalla:** arrastra o importa archivos `MP4`, `MOV` o `M4V` en la pantalla del Mockup 3D para previsualizar en bucle (`VideoMaterial`) y exportar videos con sincronización determinista fotograma a fotograma.
 
 #### Configuración MCP (`mcp_config.json` / Claude Desktop / Cursor / Antigravity)
 
@@ -67,7 +72,7 @@ xcodebuild -project Chanchan.xcodeproj -scheme Chanchan -configuration Release -
 ./.build/DerivedData/Build/Products/Release/chanchan-cli call mockup3d_render_video '{"outputPath":"/tmp/hero.mp4","deviceId":"iphone-16-pro","animationPreset":"heroReveal","easing":"easeOutExpo","duration":3.0,"fps":30,"codec":"h264MP4"}'
 ```
 
-Consulta el plan completo de próximas mejoras (Fase 4 de realismo y reflejos) en [ROADMAP.md](ROADMAP.md).
+Consulta el historial de fases y estado completo en [ROADMAP.md](ROADMAP.md).
 
 ## Compilar y ejecutar
 

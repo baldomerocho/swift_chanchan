@@ -41,6 +41,7 @@ final class OffscreenRenderer {
         let lightIntensity: Float
         let showShadow: Bool
         var clayColor: RGBAColor? = nil
+        var environmentRotation: Float = 0
     }
 
     func renderImage(
@@ -60,7 +61,8 @@ final class OffscreenRenderer {
             glassReflectionStrength: state.glassReflectionStrength,
             lightingPreset: state.lightingPreset,
             lightIntensity: state.lightIntensity,
-            showShadow: state.showShadow
+            showShadow: state.showShadow,
+            environmentRotation: state.environmentRotation
         )
         let rendered3D = try await renderTransparentDevice(params: params, width: width, height: height)
         if background.isTransparent {
@@ -79,6 +81,7 @@ final class OffscreenRenderer {
         }
 
         // 1. Build independent scene entities matching live ViewportView 1:1
+        await DeviceMeshBuilder.prepareSharedTextures()
         let renderer = try RealityRenderer()
         let root = Entity()
 
@@ -128,22 +131,22 @@ final class OffscreenRenderer {
             root.addChild(shadow)
         }
 
-        // Shared procedural studio IBL (matches ViewportView 1:1)
+        // Shared procedural studio IBL (matches ViewportView 1:1, including rotation angle)
         if let studioEnv = try? await StudioLightingBuilder.studioEnvironment(for: params.lightingPreset) {
             let iblEntity = StudioLightingBuilder.buildIBLLightEntity(
                 environment: studioEnv,
-                intensityMultiplier: params.lightIntensity
+                intensityMultiplier: params.lightIntensity,
+                rotationDegrees: params.environmentRotation
             )
             root.addChild(iblEntity)
             StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
-            renderer.lighting.resource = studioEnv
-            renderer.lighting.intensityExponent = log2(max(0.2, params.lightIntensity))
         }
 
         let lights = StudioLightingBuilder.buildLightRig(
             preset: params.lightingPreset,
             intensityMultiplier: params.lightIntensity
         )
+        StudioLightingBuilder.updateIBLRotation(params.environmentRotation, on: lights)
         root.addChild(lights)
 
         let camera = PerspectiveCamera()

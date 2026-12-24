@@ -42,7 +42,7 @@ final class ChanchanToolEngine {
         case "project_inspect":
             return try handleProjectInspect(args)
         case "mockup3d_configure":
-            return try handleMockup3DConfigure(args)
+            return try await handleMockup3DConfigure(args)
         case "mockup3d_render":
             return try await handleMockup3DRender(args)
         case "mockup3d_render_video":
@@ -265,9 +265,11 @@ final class ChanchanToolEngine {
                 "deviceId": ctx.scene.selectedDevice.id,
                 "finishId": ctx.scene.selectedFinish.id,
                 "screenImageName": ctx.scene.screenImageName,
+                "screenVideoPath": ctx.scene.screenVideoURL?.path as Any? ?? NSNull(),
                 "cameraPose": poseDict(ctx.scene.cameraPose),
                 "lightingPreset": ctx.scene.lightingPreset.rawValue,
                 "lightIntensity": ctx.scene.lightIntensity,
+                "environmentRotation": ctx.scene.environmentRotation,
                 "glassReflectionEnabled": ctx.scene.glassReflectionEnabled,
                 "glassReflectionStrength": ctx.scene.glassReflectionStrength,
                 "showShadow": ctx.scene.showShadow,
@@ -307,23 +309,29 @@ final class ChanchanToolEngine {
 
     // MARK: - 3. 3D Mockup Configuration & Rendering (All Axes + Formats)
 
-    private func handleMockup3DConfigure(_ args: [String: Any]) throws -> [String: Any] {
+    private func handleMockup3DConfigure(_ args: [String: Any]) async throws -> [String: Any] {
         let projectPath = try requireString(args, "projectPath")
         let ctx = try loadContext(from: projectPath)
-        try applyMockup3DArgs(args, to: ctx.scene)
+        try await applyMockup3DArgs(args, to: ctx.scene)
         try saveContext(ctx)
 
-        return [
+        var res: [String: Any] = [
             "updated": true,
             "projectPath": ctx.url.path,
             "deviceId": ctx.scene.selectedDevice.id,
             "finishId": ctx.scene.selectedFinish.id,
             "cameraPose": poseDict(ctx.scene.cameraPose),
+            "lightingPreset": ctx.scene.lightingPreset.rawValue,
+            "environmentRotation": ctx.scene.environmentRotation,
             "viewportBackground": ctx.scene.viewportBackground.rawValue,
             "exportPreset": ctx.scene.exportPreset.rawValue,
             "screenImageName": ctx.scene.screenImageName,
             "animation": animationDict(ctx.scene.animation)
         ]
+        if let vp = ctx.scene.screenVideoURL?.path {
+            res["screenVideoPath"] = vp
+        }
+        return res
     }
 
     private func handleMockup3DRender(_ args: [String: Any]) async throws -> [String: Any] {
@@ -337,8 +345,8 @@ final class ChanchanToolEngine {
             scene = MockupSceneState()
         }
 
-        // Apply any per-render overrides (all camera/object rotation axes, screen image, device, lighting, etc.)
-        try applyMockup3DArgs(args, to: scene)
+        // Apply any per-render overrides (all camera/object rotation axes, screen image/video, device, lighting, etc.)
+        try await applyMockup3DArgs(args, to: scene)
 
         let width = intArg(args, "width") ?? scene.exportPreset.width
         let height = intArg(args, "height") ?? scene.exportPreset.height
@@ -381,7 +389,7 @@ final class ChanchanToolEngine {
             scene = MockupSceneState()
         }
 
-        try applyMockup3DArgs(args, to: scene)
+        try await applyMockup3DArgs(args, to: scene)
 
         let codec: VideoExportCodec
         if let codecStr = stringArg(args, "codec") {
@@ -414,11 +422,13 @@ final class ChanchanToolEngine {
             finish: scene.selectedFinish,
             customUSDZURL: scene.customUSDZURL,
             screenImage: scene.screenImage,
+            screenVideoURL: scene.screenVideoURL,
             screenContentMode: scene.screenContentMode,
             glassReflectionEnabled: scene.glassReflectionEnabled,
             glassReflectionStrength: scene.glassReflectionStrength,
             lightingPreset: scene.lightingPreset,
             lightIntensity: scene.lightIntensity,
+            environmentRotation: scene.environmentRotation,
             showShadow: scene.showShadow,
             background: background,
             animation: scene.animation,
@@ -447,7 +457,7 @@ final class ChanchanToolEngine {
         ]
     }
 
-    private func applyMockup3DArgs(_ args: [String: Any], to scene: MockupSceneState) throws {
+    private func applyMockup3DArgs(_ args: [String: Any], to scene: MockupSceneState) async throws {
         if let deviceId = stringArg(args, "deviceId") {
             guard let spec = DeviceSpec.catalog.first(where: { $0.id == deviceId }) else {
                 throw CLIToolError.invalidParameter("deviceId", "Opciones: \(DeviceSpec.catalog.map(\.id).joined(separator: ", "))")
@@ -471,6 +481,16 @@ final class ChanchanToolEngine {
             scene.setScreenImage(cg, name: url.lastPathComponent)
         }
 
+        if let videoPath = stringArg(args, "screenVideoPath"), !videoPath.isEmpty {
+            let url = URL(fileURLWithPath: expandPath(videoPath))
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                throw CLIToolError.itemNotFound("No se encontró el video: \(url.path)")
+            }
+            let sampleTime = doubleArg(args, "videoTime") ?? 0.0
+            let thumb = try? await ScreenTextureProvider.extractVideoFrame(from: url, atSeconds: sampleTime)
+            scene.setScreenVideo(url, thumbnail: thumb)
+        }
+
         if let presetStr = stringArg(args, "cameraPreset"), let preset = CameraPreset(rawValue: presetStr) {
             scene.apply(preset: preset)
         }
@@ -489,6 +509,11 @@ final class ChanchanToolEngine {
         }
         if let intensity = floatArg(args, "lightIntensity") {
             scene.lightIntensity = max(0.2, min(2.5, intensity))
+        }
+        if let envRot = floatArg(args, "environmentRotation") {
+            var norm = envRot.truncatingRemainder(dividingBy: 360)
+            if norm < 0 { norm += 360 }
+            scene.environmentRotation = norm
         }
         if let reflectOn = boolArg(args, "glassReflectionEnabled") {
             scene.glassReflectionEnabled = reflectOn

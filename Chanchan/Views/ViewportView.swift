@@ -1,4 +1,5 @@
 import AppKit
+@preconcurrency import AVFoundation
 import RealityKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -20,6 +21,56 @@ final class ViewportSceneController {
     var activeIBLEntity: Entity?
     var isInitialized = false
 
+    private var screenPlayer: AVQueuePlayer?
+    private var screenPlayerLooper: AVPlayerLooper?
+    private var activeVideoURL: URL?
+
+    private func stopScreenVideo() {
+        screenPlayer?.pause()
+        screenPlayerLooper = nil
+        screenPlayer = nil
+        activeVideoURL = nil
+    }
+
+    private func makeActiveScreenMaterial(state: MockupSceneState) async -> RealityKit.Material {
+        if let videoURL = state.screenVideoURL {
+            if activeVideoURL != videoURL || screenPlayer == nil {
+                stopScreenVideo()
+                let item = AVPlayerItem(url: videoURL)
+                let queuePlayer = AVQueuePlayer(items: [])
+                queuePlayer.isMuted = true
+                let looper = AVPlayerLooper(player: queuePlayer, templateItem: item)
+                queuePlayer.play()
+                screenPlayer = queuePlayer
+                screenPlayerLooper = looper
+                activeVideoURL = videoURL
+            }
+            if let player = screenPlayer {
+                return VideoMaterial(avPlayer: player)
+            }
+        } else {
+            stopScreenVideo()
+        }
+
+        let screenTexture: TextureResource?
+        if let cgImage = state.screenImage {
+            screenTexture = try? await ScreenTextureProvider.makeTextureResource(
+                from: cgImage,
+                for: state.selectedDevice,
+                contentMode: state.screenContentMode,
+                glassSheenStrength: 0
+            )
+        } else {
+            screenTexture = nil
+        }
+
+        return DeviceMeshBuilder.makeScreenMaterial(
+            texture: screenTexture,
+            glassReflection: state.glassReflectionEnabled,
+            reflectionStrength: state.glassReflectionStrength
+        )
+    }
+
     func setupInitialScene() {
         guard !isInitialized else { return }
         isInitialized = true
@@ -39,11 +90,14 @@ final class ViewportSceneController {
     func syncCameraAndRoll(state: MockupSceneState) {
         StudioLightingBuilder.applyCameraPose(state.cameraPose, to: camera)
         deviceContainer.orientation = state.cameraPose.deviceRollQuaternion
+        StudioLightingBuilder.updateIBLRotation(state.environmentRotation, on: activeIBLEntity)
+        StudioLightingBuilder.updateIBLRotation(state.environmentRotation, on: lightContainer)
     }
 
     func syncSceneIfNeeded(state: MockupSceneState) async {
         setupInitialScene()
         syncCameraAndRoll(state: state)
+        await DeviceMeshBuilder.prepareSharedTextures()
 
         if cachedShadowTexture == nil {
             cachedShadowTexture = try? await ScreenTextureProvider.makeContactShadowTexture()
@@ -63,7 +117,8 @@ final class ViewportSceneController {
             if let studioEnv = try? await StudioLightingBuilder.studioEnvironment(for: state.lightingPreset) {
                 let iblEntity = StudioLightingBuilder.buildIBLLightEntity(
                     environment: studioEnv,
-                    intensityMultiplier: state.lightIntensity
+                    intensityMultiplier: state.lightIntensity,
+                    rotationDegrees: state.environmentRotation
                 )
                 iblContainer.addChild(iblEntity)
                 activeIBLEntity = iblEntity
@@ -76,23 +131,7 @@ final class ViewportSceneController {
         let needsMaterial = appliedMaterialRevision != state.materialRevision
 
         if needsGeometry || needsMaterial {
-            let screenTexture: TextureResource?
-            if let cgImage = state.screenImage {
-                screenTexture = try? await ScreenTextureProvider.makeTextureResource(
-                    from: cgImage,
-                    for: state.selectedDevice,
-                    contentMode: state.screenContentMode,
-                    glassSheenStrength: 0
-                )
-            } else {
-                screenTexture = nil
-            }
-
-            let screenMat = DeviceMeshBuilder.makeScreenMaterial(
-                texture: screenTexture,
-                glassReflection: state.glassReflectionEnabled,
-                reflectionStrength: state.glassReflectionStrength
-            )
+            let screenMat = await makeActiveScreenMaterial(state: state)
 
             if needsGeometry {
                 appliedGeometryRevision = state.geometryRevision
@@ -162,6 +201,7 @@ struct ViewportView: View {
 
     var body: some View {
         let _ = state.cameraPose
+        let _ = state.environmentRotation
         ZStack {
             // Outer dark studio desk surrounding the exact-aspect export canvas
             Color(nsColor: NSColor(srgbRed: 0.09, green: 0.095, blue: 0.11, alpha: 1.0))
@@ -227,7 +267,7 @@ struct ViewportView: View {
                             Image(systemName: "photo.badge.plus")
                                 .font(.system(size: 38, weight: .semibold))
                                 .foregroundStyle(Color.accentColor)
-                            Text("Suelta tu captura (PNG/JPG/HEIC) o modelo .USDZ")
+                            Text("Suelta tu captura (PNG/JPG/HEIC), video (MP4/MOV) o modelo .USDZ")
                                 .font(.headline)
                         }
                         .padding(.horizontal, 22)
@@ -308,6 +348,11 @@ struct ViewportView: View {
         let ext = url.pathExtension.lowercased()
         if ext == "usdz" || ext == "usd" || ext == "usdc" || ext == "reality" {
             state.setCustomUSDZ(url)
+        } else if ext == "mp4" || ext == "mov" || ext == "m4v" {
+            Task {
+                let thumb = try? await ScreenTextureProvider.extractVideoFrame(from: url, atSeconds: 0.0)
+                state.setScreenVideo(url, thumbnail: thumb)
+            }
         } else if let cgImage = try? ScreenTextureProvider.loadCGImage(from: url) {
             state.setScreenImage(cgImage, name: url.lastPathComponent)
         } else {

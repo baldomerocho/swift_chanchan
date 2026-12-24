@@ -1,4 +1,5 @@
 import AppKit
+@preconcurrency import AVFoundation
 import CoreGraphics
 import ImageIO
 import RealityKit
@@ -31,6 +32,24 @@ enum ScreenTextureProvider {
             throw ScreenTextureError.unreadableImage
         }
         return cgImage
+    }
+
+    /// Extracts a single upright frame from an MP4/MOV/M4V video at the requested timestamp.
+    static func extractVideoFrame(from url: URL, atSeconds seconds: Double = 0.0) async throws -> CGImage {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessed { url.stopAccessingSecurityScopedResource() }
+        }
+        let asset = AVURLAsset(url: url)
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 1440, height: 2880)
+        generator.requestedTimeToleranceBefore = CMTime(seconds: 0.05, preferredTimescale: 600)
+        generator.requestedTimeToleranceAfter = CMTime(seconds: 0.05, preferredTimescale: 600)
+
+        let targetTime = CMTime(seconds: max(0.0, seconds), preferredTimescale: 600)
+        let (image, _) = try await generator.image(at: targetTime)
+        return image
     }
 
     /// Fits or fills the user screenshot into an exact aspect-matched canvas for the device screen.

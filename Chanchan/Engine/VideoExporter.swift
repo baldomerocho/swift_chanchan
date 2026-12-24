@@ -37,11 +37,13 @@ final class VideoExporter {
         let finish: DeviceFinish
         let customUSDZURL: URL?
         let screenImage: CGImage?
+        var screenVideoURL: URL? = nil
         let screenContentMode: ScreenContentMode
         let glassReflectionEnabled: Bool
         let glassReflectionStrength: Float
         let lightingPreset: StudioLightingPreset
         let lightIntensity: Float
+        var environmentRotation: Float = 0
         let showShadow: Bool
         let background: ViewportBackgroundStyle
         let animation: MockupAnimationConfig
@@ -73,11 +75,32 @@ final class VideoExporter {
         try fm.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
         // 2. Build the RealityKit 3D scene ONCE and reuse across all frames for maximum speed
+        await DeviceMeshBuilder.prepareSharedTextures()
         let renderer = try RealityRenderer()
         let root = Entity()
 
+        // Optional video-on-screen deterministic frame-synced generator
+        var videoGenerator: AVAssetImageGenerator?
+        var videoDuration: Double = 0
+        var lastVideoFrame: CGImage? = request.screenImage
+        if let videoURL = request.screenVideoURL {
+            let asset = AVURLAsset(url: videoURL)
+            if let dur = try? await asset.load(.duration), dur.seconds > 0.05 {
+                videoDuration = dur.seconds
+                let gen = AVAssetImageGenerator(asset: asset)
+                gen.appliesPreferredTrackTransform = true
+                gen.maximumSize = CGSize(width: 1200, height: 2400)
+                gen.requestedTimeToleranceBefore = .zero
+                gen.requestedTimeToleranceAfter = .zero
+                videoGenerator = gen
+                if let (initialCG, _) = try? await gen.image(at: .zero) {
+                    lastVideoFrame = initialCG
+                }
+            }
+        }
+
         let screenTexture: TextureResource?
-        if let cgImage = request.screenImage {
+        if let cgImage = lastVideoFrame {
             screenTexture = try await ScreenTextureProvider.makeTextureResource(
                 from: cgImage,
                 for: request.deviceSpec,
@@ -117,18 +140,18 @@ final class VideoExporter {
         if let studioEnv = try? await StudioLightingBuilder.studioEnvironment(for: request.lightingPreset) {
             let iblEntity = StudioLightingBuilder.buildIBLLightEntity(
                 environment: studioEnv,
-                intensityMultiplier: request.lightIntensity
+                intensityMultiplier: request.lightIntensity,
+                rotationDegrees: request.environmentRotation
             )
             root.addChild(iblEntity)
             StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
-            renderer.lighting.resource = studioEnv
-            renderer.lighting.intensityExponent = log2(max(0.2, request.lightIntensity))
         }
 
         let lights = StudioLightingBuilder.buildLightRig(
             preset: request.lightingPreset,
             intensityMultiplier: request.lightIntensity
         )
+        StudioLightingBuilder.updateIBLRotation(request.environmentRotation, on: lights)
         root.addChild(lights)
 
         let camera = PerspectiveCamera()
@@ -221,6 +244,29 @@ final class VideoExporter {
             let pose = request.animation.pose(atNormalizedTime: t)
             StudioLightingBuilder.applyCameraPose(pose, to: camera)
             deviceContainer.orientation = pose.deviceRollQuaternion
+
+            // Update screen texture deterministically if a screen video is assigned
+            if let videoGenerator, videoDuration > 0.05 {
+                let videoTime = (Double(frameIdx) / Double(fps)).truncatingRemainder(dividingBy: videoDuration)
+                let frameCMTime = CMTime(seconds: videoTime, preferredTimescale: 600)
+                if let (decodedCG, _) = try? await videoGenerator.image(at: frameCMTime) {
+                    lastVideoFrame = decodedCG
+                }
+                if let currentCG = lastVideoFrame,
+                   let frameTex = try? await ScreenTextureProvider.makeTextureResource(
+                       from: currentCG,
+                       for: request.deviceSpec,
+                       contentMode: request.screenContentMode,
+                       glassSheenStrength: 0
+                   ) {
+                    let frameScreenMat = DeviceMeshBuilder.makeScreenMaterial(
+                        texture: frameTex,
+                        glassReflection: request.glassReflectionEnabled,
+                        reflectionStrength: request.glassReflectionStrength
+                    )
+                    DeviceMeshBuilder.updateScreenMaterial(in: deviceContainer, material: frameScreenMat)
+                }
+            }
 
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 do {

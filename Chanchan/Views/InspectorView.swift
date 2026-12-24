@@ -151,7 +151,7 @@ struct InspectorView: View {
 
     private var screenSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionHeader("Pantalla (Captura)", systemImage: "photo")
+            sectionHeader("Pantalla (Captura / Video)", systemImage: "photo")
 
             HStack(spacing: 10) {
                 if let cgImage = state.screenImage {
@@ -167,14 +167,24 @@ struct InspectorView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(state.screenImageName)
-                        .font(.caption.weight(.medium))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    HStack(spacing: 5) {
+                        Text(state.screenImageName)
+                            .font(.caption.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if state.screenVideoURL != nil {
+                            Text("VIDEO")
+                                .font(.system(size: 9, weight: .bold))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(Color.accentColor.opacity(0.24), in: Capsule())
+                        }
+                    }
 
                     HStack(spacing: 6) {
                         Button("Elegir…", action: onImportScreen)
                             .controlSize(.small)
+                            .help("Elegir captura (PNG/JPG/HEIC) o grabación de pantalla (MP4/MOV)")
                         Button("Ejemplo") {
                             state.restoreSampleScreen()
                         }
@@ -466,6 +476,13 @@ struct InspectorView: View {
                     Text(preset.title).tag(preset)
                 }
             }
+
+            sliderRow(
+                label: "Ángulo de reflejos",
+                value: $state.environmentRotation,
+                range: 0...360,
+                format: "%.0f°"
+            )
 
             sliderRow(
                 label: "Intensidad de luz",

@@ -8,6 +8,29 @@ enum DeviceMeshBuilder {
     static let chassisEntityName = "chanchan_chassis"
     static let backGlassEntityName = "chanchan_back_glass"
 
+    private static var brushedMetalRoughnessTexture: TextureResource?
+    private static var frostedGlassRoughnessTexture: TextureResource?
+
+    /// Generates and caches subtle procedural PBR roughness maps (brushed titanium & frosted satin glass).
+    static func prepareSharedTextures() async {
+        if brushedMetalRoughnessTexture == nil,
+           let cg = makeBrushedMetalRoughnessCGImage(size: 256) {
+            brushedMetalRoughnessTexture = try? await TextureResource(
+                image: cg,
+                withName: "chanchan_brushed_metal_roughness",
+                options: .init(semantic: .raw)
+            )
+        }
+        if frostedGlassRoughnessTexture == nil,
+           let cg = makeFrostedGlassRoughnessCGImage(size: 256) {
+            frostedGlassRoughnessTexture = try? await TextureResource(
+                image: cg,
+                withName: "chanchan_frosted_glass_roughness",
+                options: .init(semantic: .raw)
+            )
+        }
+    }
+
     /// Builds a complete procedural 3D smartphone (iOS or Android) with realistic corners,
     /// metallic rails (or minimalist matte Clay finish), side buttons, front cutout, rear cameras, and a UV-exact screen mesh.
     static func buildProceduralDevice(
@@ -77,13 +100,18 @@ enum DeviceMeshBuilder {
         screenEntity.position = SIMD3<Float>(0, 0, spec.depth * 0.5 + 0.00046)
         root.addChild(screenEntity)
 
-        // 5. Front camera cutout (Dynamic Island or Punch-Hole) — skip on clean Clay mode for minimal aesthetic
+        // 5. Front camera cutout & earpiece micro-slit — skip on clean Clay mode for minimal aesthetic
         if !isClay {
             addFrontCutout(to: root, spec: spec)
+            addEarpieceSlit(to: root, spec: spec)
         }
 
-        // 6. Side hardware buttons
-        addSideButtons(to: root, spec: spec, material: frameMat)
+        // 6. Side hardware buttons, antenna bands & bottom USB-C / speaker hardware
+        addSideButtons(to: root, spec: spec, material: frameMat, includeCameraControl: !isClay)
+        if !isClay {
+            addAntennaBands(to: root, spec: spec)
+            addBottomHardware(to: root, spec: spec, frameMat: frameMat)
+        }
 
         // 7. Rear camera module (signature per device)
         if !isClay {
@@ -199,7 +227,12 @@ enum DeviceMeshBuilder {
         var mat = PhysicallyBasedMaterial()
         mat.baseColor = .init(tint: finish.frameColor.nsColor)
         mat.metallic = .init(floatLiteral: finish.metallic)
-        mat.roughness = .init(floatLiteral: finish.roughness)
+        if let brushed = brushedMetalRoughnessTexture {
+            let scale = max(0.35, min(2.2, finish.roughness / 0.28))
+            mat.roughness = .init(scale: scale, texture: .init(brushed))
+        } else {
+            mat.roughness = .init(floatLiteral: finish.roughness)
+        }
         mat.clearcoat = .init(floatLiteral: 0.25)
         mat.clearcoatRoughness = .init(floatLiteral: 0.15)
         return mat
@@ -209,7 +242,11 @@ enum DeviceMeshBuilder {
         var mat = PhysicallyBasedMaterial()
         mat.baseColor = .init(tint: finish.backColor.nsColor)
         mat.metallic = .init(floatLiteral: 0.10)
-        mat.roughness = .init(floatLiteral: 0.34)
+        if let frosted = frostedGlassRoughnessTexture {
+            mat.roughness = .init(scale: 0.95, texture: .init(frosted))
+        } else {
+            mat.roughness = .init(floatLiteral: 0.34)
+        }
         mat.clearcoat = .init(floatLiteral: 0.36)
         mat.clearcoatRoughness = .init(floatLiteral: 0.22)
         return mat
@@ -225,14 +262,103 @@ enum DeviceMeshBuilder {
         return mat
     }
 
-    private static func makeLensMaterial() -> PhysicallyBasedMaterial {
+    private static func makeCoatedLensMaterial() -> PhysicallyBasedMaterial {
         var mat = PhysicallyBasedMaterial()
-        mat.baseColor = .init(tint: NSColor(srgbRed: 0.03, green: 0.05, blue: 0.11, alpha: 1.0))
-        mat.metallic = .init(floatLiteral: 0.25)
-        mat.roughness = .init(floatLiteral: 0.03)
+        mat.baseColor = .init(tint: NSColor(srgbRed: 0.02, green: 0.04, blue: 0.12, alpha: 1.0))
+        mat.metallic = .init(floatLiteral: 0.35)
+        mat.roughness = .init(floatLiteral: 0.02)
         mat.clearcoat = .init(floatLiteral: 1.0)
-        mat.clearcoatRoughness = .init(floatLiteral: 0.02)
+        mat.clearcoatRoughness = .init(floatLiteral: 0.01)
         return mat
+    }
+
+    private static func makeLensMaterial() -> PhysicallyBasedMaterial {
+        makeCoatedLensMaterial()
+    }
+
+    private static func makeFlashDiffuserMaterial() -> PhysicallyBasedMaterial {
+        var mat = PhysicallyBasedMaterial()
+        mat.baseColor = .init(tint: NSColor(srgbRed: 0.96, green: 0.91, blue: 0.78, alpha: 1.0))
+        mat.metallic = .init(floatLiteral: 0.05)
+        mat.roughness = .init(floatLiteral: 0.28)
+        mat.clearcoat = .init(floatLiteral: 0.65)
+        mat.clearcoatRoughness = .init(floatLiteral: 0.08)
+        return mat
+    }
+
+    private static func makeDielectricBandMaterial() -> PhysicallyBasedMaterial {
+        var mat = PhysicallyBasedMaterial()
+        mat.baseColor = .init(tint: NSColor(srgbRed: 0.24, green: 0.24, blue: 0.27, alpha: 1.0))
+        mat.metallic = .init(floatLiteral: 0.0)
+        mat.roughness = .init(floatLiteral: 0.62)
+        return mat
+    }
+
+    private static func makeBrushedMetalRoughnessCGImage(size: Int) -> CGImage? {
+        var bytes = [UInt8](repeating: 70, count: size * size)
+        var seed: UInt64 = 0x9E3779B97F4A7C15
+        @inline(__always)
+        func nextRand() -> Float {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Float((seed >> 33) & 0xFFFF) / Float(0xFFFF)
+        }
+        for y in 0..<size {
+            let rowBase = 58.0 + nextRand() * 20.0
+            var streak: Float = 0.0
+            for x in 0..<size {
+                streak = streak * 0.88 + (nextRand() - 0.5) * 14.0
+                let val = max(52.0, min(88.0, rowBase + streak))
+                bytes[y * size + x] = UInt8(val)
+            }
+        }
+        let data = Data(bytes)
+        guard let provider = CGDataProvider(data: data as CFData),
+              let cs = CGColorSpace(name: CGColorSpace.linearGray)
+        else { return nil }
+        return CGImage(
+            width: size,
+            height: size,
+            bitsPerComponent: 8,
+            bitsPerPixel: 8,
+            bytesPerRow: size,
+            space: cs,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: true,
+            intent: .defaultIntent
+        )
+    }
+
+    private static func makeFrostedGlassRoughnessCGImage(size: Int) -> CGImage? {
+        var bytes = [UInt8](repeating: 92, count: size * size)
+        var seed: UInt64 = 0x517CC1B727220A95
+        @inline(__always)
+        func nextRand() -> Float {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Float((seed >> 33) & 0xFFFF) / Float(0xFFFF)
+        }
+        for i in 0..<(size * size) {
+            let val = 78.0 + nextRand() * 27.0
+            bytes[i] = UInt8(max(78.0, min(105.0, val)))
+        }
+        let data = Data(bytes)
+        guard let provider = CGDataProvider(data: data as CFData),
+              let cs = CGColorSpace(name: CGColorSpace.linearGray)
+        else { return nil }
+        return CGImage(
+            width: size,
+            height: size,
+            bitsPerComponent: 8,
+            bitsPerPixel: 8,
+            bytesPerRow: size,
+            space: cs,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: true,
+            intent: .defaultIntent
+        )
     }
 
     // MARK: - Device Details
@@ -288,7 +414,94 @@ enum DeviceMeshBuilder {
         }
     }
 
-    private static func addSideButtons(to root: Entity, spec: DeviceSpec, material: PhysicallyBasedMaterial) {
+    private static func addEarpieceSlit(to root: Entity, spec: DeviceSpec) {
+        let zFront = spec.depth * 0.5 + 0.00050
+        let slitW: Float = 0.0155
+        let slitH: Float = 0.00075
+        let slitMat = makeGlossyBlackMaterial(roughness: 0.55)
+        if let slitMesh = try? makeRoundedPlateMesh(
+            name: "earpiece_slit",
+            width: slitW,
+            height: slitH,
+            cornerRadius: slitH * 0.5,
+            facingForward: true
+        ) {
+            let slit = ModelEntity(mesh: slitMesh, materials: [slitMat])
+            slit.name = "chanchan_earpiece_slit"
+            slit.position = SIMD3<Float>(0, spec.height * 0.5 - 0.0017, zFront)
+            root.addChild(slit)
+        }
+    }
+
+    private static func addAntennaBands(to root: Entity, spec: DeviceSpec) {
+        let bandMat = makeDielectricBandMaterial()
+        let bandH: Float = 0.0011
+        let bandD: Float = spec.depth - 0.0010
+        let halfW = spec.width * 0.5
+        let yPositions: [Float] = [spec.height * 0.36, -spec.height * 0.36]
+        let sides: [Float] = [-halfW - 0.00004, halfW + 0.00004]
+
+        for (si, x) in sides.enumerated() {
+            for (yi, y) in yPositions.enumerated() {
+                let mesh = MeshResource.generateBox(width: 0.00018, height: bandH, depth: bandD, cornerRadius: 0.00005)
+                let band = ModelEntity(mesh: mesh, materials: [bandMat])
+                band.name = "chanchan_antenna_\(si)_\(yi)"
+                band.position = SIMD3<Float>(x, y, 0)
+                root.addChild(band)
+            }
+        }
+    }
+
+    private static func addBottomHardware(to root: Entity, spec: DeviceSpec, frameMat: PhysicallyBasedMaterial) {
+        let bottomY = -(spec.height * 0.5 + 0.00005)
+        let darkCavityMat = makeGlossyBlackMaterial(roughness: 0.45)
+
+        // Centered USB-C port cavity + inner metallic tongue pill
+        let portW: Float = 0.0086
+        let portD: Float = 0.0028
+        let portMesh = MeshResource.generateBox(width: portW, height: 0.00025, depth: portD, cornerRadius: 0.0012)
+        let port = ModelEntity(mesh: portMesh, materials: [darkCavityMat])
+        port.name = "chanchan_usbc_cavity"
+        port.position = SIMD3<Float>(0, bottomY, 0)
+        root.addChild(port)
+
+        let tongueMesh = MeshResource.generateBox(width: portW * 0.72, height: 0.00032, depth: 0.00075, cornerRadius: 0.00025)
+        let tongue = ModelEntity(mesh: tongueMesh, materials: [frameMat])
+        tongue.name = "chanchan_cam_accent_usbc_tongue"
+        tongue.position = SIMD3<Float>(0, bottomY - 0.00003, 0)
+        root.addChild(tongue)
+
+        // Flanking speaker grille holes (right side 5 holes, left side 3 holes + mic pinhole)
+        for i in 0..<5 {
+            let hole = ModelEntity(
+                mesh: .generateCylinder(height: 0.00028, radius: 0.00052),
+                materials: [darkCavityMat]
+            )
+            hole.position = SIMD3<Float>(0.0095 + Float(i) * 0.0021, bottomY, 0)
+            root.addChild(hole)
+        }
+        for i in 0..<3 {
+            let hole = ModelEntity(
+                mesh: .generateCylinder(height: 0.00028, radius: 0.00052),
+                materials: [darkCavityMat]
+            )
+            hole.position = SIMD3<Float>(-0.0095 - Float(i) * 0.0021, bottomY, 0)
+            root.addChild(hole)
+        }
+        let micHole = ModelEntity(
+            mesh: .generateCylinder(height: 0.00028, radius: 0.00034),
+            materials: [darkCavityMat]
+        )
+        micHole.position = SIMD3<Float>(-0.0178, bottomY, 0)
+        root.addChild(micHole)
+    }
+
+    private static func addSideButtons(
+        to root: Entity,
+        spec: DeviceSpec,
+        material: PhysicallyBasedMaterial,
+        includeCameraControl: Bool = true
+    ) {
         let buttonDepth: Float = 0.0026
         let protrude: Float = 0.0007
         let halfW = spec.width * 0.5
@@ -314,6 +527,20 @@ enum DeviceMeshBuilder {
             addButton(name: "action", sideX: -(halfW + protrude * 0.35), y: spec.height * 0.25, height: 0.007)
             addButton(name: "vol_up", sideX: -(halfW + protrude * 0.35), y: spec.height * 0.15, height: 0.012)
             addButton(name: "vol_down", sideX: -(halfW + protrude * 0.35), y: spec.height * 0.05, height: 0.012)
+            // iPhone 16 Pro recessed sapphire-glass Camera Control pill (lower-right)
+            if includeCameraControl {
+                let ccMesh = MeshResource.generateBox(
+                    width: 0.0005,
+                    height: 0.0145,
+                    depth: 0.0025,
+                    cornerRadius: 0.00022
+                )
+                let ccMat = makeGlossyBlackMaterial(roughness: 0.08)
+                let cc = ModelEntity(mesh: ccMesh, materials: [ccMat])
+                cc.name = "chanchan_camera_control"
+                cc.position = SIMD3<Float>(halfW + 0.00018, -spec.height * 0.14, 0)
+                root.addChild(cc)
+            }
 
         case .android:
             // Power + Volume rocker on right edge
@@ -329,8 +556,11 @@ enum DeviceMeshBuilder {
         frameMat: PhysicallyBasedMaterial
     ) throws {
         let zBack = -(spec.depth * 0.5)
-        let lensMat = makeLensMaterial()
+        let lensMat = makeCoatedLensMaterial()
         let housingMat = makeGlossyBlackMaterial(roughness: 0.12)
+        let irisMat = makeGlossyBlackMaterial(roughness: 0.55)
+        let flashMat = makeFlashDiffuserMaterial()
+        let lidarMat = makeGlossyBlackMaterial(roughness: 0.06)
 
         func addLens(at pos: SIMD3<Float>, outerRadius: Float, height: Float) {
             let bezel = ModelEntity(
@@ -343,20 +573,60 @@ enum DeviceMeshBuilder {
             root.addChild(bezel)
 
             let inner = ModelEntity(
-                mesh: .generateCylinder(height: height + 0.00025, radius: outerRadius * 0.78),
+                mesh: .generateCylinder(height: height + 0.00022, radius: outerRadius * 0.80),
                 materials: [housingMat]
             )
             inner.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
-            inner.position = pos - SIMD3<Float>(0, 0, 0.0001)
+            inner.position = pos - SIMD3<Float>(0, 0, 0.00009)
             root.addChild(inner)
 
+            // Inner matte aperture iris ring for realistic multi-layer depth
+            let iris = ModelEntity(
+                mesh: .generateCylinder(height: height + 0.00030, radius: outerRadius * 0.60),
+                materials: [irisMat]
+            )
+            iris.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
+            iris.position = pos - SIMD3<Float>(0, 0, 0.00012)
+            root.addChild(iris)
+
             let glass = ModelEntity(
-                mesh: .generateCylinder(height: height + 0.00038, radius: outerRadius * 0.44),
+                mesh: .generateCylinder(height: height + 0.00040, radius: outerRadius * 0.44),
                 materials: [lensMat]
             )
             glass.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
-            glass.position = pos - SIMD3<Float>(0, 0, 0.00015)
+            glass.position = pos - SIMD3<Float>(0, 0, 0.00016)
             root.addChild(glass)
+
+            // Micro specular rim collar around the coated sapphire optic
+            var rimMat = PhysicallyBasedMaterial()
+            rimMat.baseColor = .init(tint: NSColor(srgbRed: 0.48, green: 0.58, blue: 0.78, alpha: 1.0))
+            rimMat.metallic = .init(floatLiteral: 0.92)
+            rimMat.roughness = .init(floatLiteral: 0.10)
+            let rim = ModelEntity(
+                mesh: .generateCylinder(height: height + 0.00036, radius: outerRadius * 0.49),
+                materials: [rimMat]
+            )
+            rim.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
+            rim.position = pos - SIMD3<Float>(0, 0, 0.00014)
+            root.addChild(rim)
+        }
+
+        func addFlashAndLidar(flashPos: SIMD3<Float>, lidarPos: SIMD3<Float>, flashRadius: Float = 0.0029, lidarRadius: Float = 0.0028) {
+            let flash = ModelEntity(
+                mesh: .generateCylinder(height: 0.00045, radius: flashRadius),
+                materials: [flashMat]
+            )
+            flash.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
+            flash.position = flashPos
+            root.addChild(flash)
+
+            let lidar = ModelEntity(
+                mesh: .generateCylinder(height: 0.00045, radius: lidarRadius),
+                materials: [lidarMat]
+            )
+            lidar.orientation = simd_quatf(angle: .pi * 0.5, axis: [1, 0, 0])
+            lidar.position = lidarPos
+            root.addChild(lidar)
         }
 
         switch spec.rearCamera {
@@ -384,6 +654,10 @@ enum DeviceMeshBuilder {
             addLens(at: SIMD3<Float>(cx + 0.0072, cy + 0.0076, lz), outerRadius: 0.0068, height: 0.0022)
             addLens(at: SIMD3<Float>(cx + 0.0072, cy - 0.0076, lz), outerRadius: 0.0068, height: 0.0022)
             addLens(at: SIMD3<Float>(cx - 0.0072, cy, lz), outerRadius: 0.0068, height: 0.0022)
+            addFlashAndLidar(
+                flashPos: SIMD3<Float>(cx - 0.0072, cy + 0.0098, zBack - plateauDepth - 0.00018),
+                lidarPos: SIMD3<Float>(cx - 0.0072, cy - 0.0098, zBack - plateauDepth - 0.00018)
+            )
 
         case .pixelVisor:
             // Pixel 9 Pro signature pill-shaped horizontal camera bar
@@ -420,6 +694,12 @@ enum DeviceMeshBuilder {
             addLens(at: SIMD3<Float>(-0.012, cy, lz), outerRadius: 0.0044, height: 0.0004)
             addLens(at: SIMD3<Float>(0.0, cy, lz), outerRadius: 0.0044, height: 0.0004)
             addLens(at: SIMD3<Float>(0.011, cy, lz), outerRadius: 0.0040, height: 0.0004)
+            addFlashAndLidar(
+                flashPos: SIMD3<Float>(barW * 0.35, cy + 0.0034, zBack - barD - 0.00014),
+                lidarPos: SIMD3<Float>(barW * 0.35, cy - 0.0034, zBack - barD - 0.00014),
+                flashRadius: 0.0023,
+                lidarRadius: 0.0020
+            )
 
         case .galaxyVertical:
             // Galaxy S25 Ultra vertical floating camera rings
@@ -432,6 +712,13 @@ enum DeviceMeshBuilder {
             // Secondary sensor rings
             addLens(at: SIMD3<Float>(cx - 0.014, topY - 0.0082, lz + 0.0004), outerRadius: 0.0036, height: 0.0018)
             addLens(at: SIMD3<Float>(cx - 0.014, topY - 0.0248, lz + 0.0004), outerRadius: 0.0036, height: 0.0018)
+            // Flash & laser AF sensor nestled between secondary rings
+            addFlashAndLidar(
+                flashPos: SIMD3<Float>(cx - 0.014, topY - 0.0165, zBack - 0.00020),
+                lidarPos: SIMD3<Float>(cx - 0.014, topY - 0.0008, zBack - 0.00020),
+                flashRadius: 0.0020,
+                lidarRadius: 0.0016
+            )
         }
     }
 

@@ -13,6 +13,7 @@ final class MockupSceneState {
 
     var lightingPreset: StudioLightingPreset = .studioSoft
     var lightIntensity: Float = 1.0
+    var environmentRotation: Float = 0.0
     var glassReflectionEnabled: Bool = true
     var glassReflectionStrength: Float = 0.72
     var showShadow: Bool = true
@@ -28,6 +29,7 @@ final class MockupSceneState {
 
     var screenImage: CGImage?
     var screenImageName: String = "Pantalla de ejemplo"
+    var screenVideoURL: URL? = nil
 
     /// Incremented whenever the 3D geometry needs a full rebuild (device change or custom USDZ).
     var geometryRevision: Int = 0
@@ -81,13 +83,25 @@ final class MockupSceneState {
     }
 
     func setScreenImage(_ image: CGImage, name: String) {
+        screenVideoURL = nil
         screenImage = image
         screenImageName = name
         materialRevision += 1
         statusMessage = "Captura aplicada: \(name)"
     }
 
+    func setScreenVideo(_ url: URL, thumbnail: CGImage?) {
+        screenVideoURL = url
+        screenImageName = url.lastPathComponent
+        if let thumbnail {
+            screenImage = thumbnail
+        }
+        materialRevision += 1
+        statusMessage = "Video aplicado: \(url.lastPathComponent)"
+    }
+
     func restoreSampleScreen() {
+        screenVideoURL = nil
         screenImageName = "Pantalla de ejemplo"
         screenImage = ScreenTextureProvider.makeSampleScreenImage(for: selectedDevice)
         materialRevision += 1

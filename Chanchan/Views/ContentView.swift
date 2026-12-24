@@ -225,8 +225,12 @@ struct ContentView: View {
 
     private func openScreenFilePicker() {
         let panel = NSOpenPanel()
-        panel.title = "Seleccionar captura de pantalla"
-        panel.allowedContentTypes = [.png, .jpeg, .heic, .webP, .tiff]
+        panel.title = workspaceMode == .mockup3D
+            ? "Seleccionar captura de pantalla o video"
+            : "Seleccionar captura de pantalla"
+        panel.allowedContentTypes = workspaceMode == .mockup3D
+            ? [.png, .jpeg, .heic, .webP, .tiff, .mpeg4Movie, .quickTimeMovie]
+            : [.png, .jpeg, .heic, .webP, .tiff]
         panel.allowsMultipleSelection = (workspaceMode == .collector)
         panel.canChooseDirectories = false
 
@@ -240,6 +244,14 @@ struct ContentView: View {
                 return
             }
             guard let url = panel.url else { return }
+            let ext = url.pathExtension.lowercased()
+            if workspaceMode == .mockup3D && (ext == "mp4" || ext == "mov" || ext == "m4v") {
+                Task {
+                    let thumb = try? await ScreenTextureProvider.extractVideoFrame(from: url, atSeconds: 0.0)
+                    sceneState.setScreenVideo(url, thumbnail: thumb)
+                }
+                return
+            }
             do {
                 let image = try ScreenTextureProvider.loadCGImage(from: url)
                 switch workspaceMode {

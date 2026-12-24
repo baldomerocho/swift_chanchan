@@ -19,6 +19,12 @@
   - Binario nativo Swift `chanchan-cli` con comandos directos y servidor MCP JSON-RPC 2.0 por `stdio` (15 herramientas).
   - Control total por agente: dispositivos/captura, rotación 3D en todos los ejes, animación y renderizado de video 3D, formatos `png`/`jpeg`/`heic`/`tiff`, lectura de notas del Modo Recolección en `.chan`, redacción de título/descripción, reordenamiento, generación de slides con plantilla, multi-idioma y exportación en lote.
 
-## Fase 4 — Realismo y Escenarios (Backlog futuro — baja prioridad por ahora)
-- [ ] Aumentar el realismo geométrico y de materiales de los dispositivos 3D (micro-textura de titanio cepillado, puertos/altavoces, óptica multicapa en cámaras, modelos USDZ de alta fidelidad).
-- [ ] Crear escenarios de iluminación y reflejos HDRI más ricos y variados (estudio arquitectónico, luz natural ventana, neón controlado, reflejos personalizables).
+## Fase 4 — Realismo, Escenarios HDRI y Video en Pantalla
+- [x] **Realismo geométrico y PBR de dispositivos 3D** *(completado)*
+  - Mapas de rugosidad procedurales (titanio cepillado direccional y cristal trasero satinado/esmerilado) cacheados en memoria.
+  - Óptica multicapa con iris mate, borde especular zafiro, flash LED, sensor LiDAR/AF, ranura de auricular superior, bandas dieléctricas de antena, puerto USB-C inferior con rejillas de altavoz/micrófono y botón *Camera Control* en iPhone 16 Pro.
+- [x] **Escenarios de iluminación y reflejos HDRI avanzados + rotación** *(completado)*
+  - 6 estudios HDRI 32-bit float: *Estudio Suave*, *Contraluz Pro*, *Luz Día*, *Loft Arquitectónico* (ventanal 2×2), *Neón Controlado* (cian/magenta/violeta) y *Hora Dorada*.
+  - Control deslizante **Ángulo de reflejos** (`0–360°`) en tiempo real con `inheritsRotation = true` y paridad 1:1 en `RealityView`, `OffscreenRenderer` y `VideoExporter`.
+- [x] **Video en pantalla (`VideoMaterial`) y exportación sincronizada** *(completado)*
+  - Arrastrar o elegir videos `MP4`/`MOV`/`M4V` en la pantalla del dispositivo con reproducción en bucle silenciado en el viewport y extracción determinista fotograma a fotograma en exportaciones de video (`screenVideoPath` en CLI/MCP).

@@ -95,6 +95,9 @@ enum StudioLightingPreset: String, CaseIterable, Identifiable, Codable, Sendable
     case studioSoft
     case dramaticRim
     case cleanDaylight
+    case architecturalLoft
+    case neonCyber
+    case goldenSunset
 
     var id: String { rawValue }
 
@@ -103,6 +106,9 @@ enum StudioLightingPreset: String, CaseIterable, Identifiable, Codable, Sendable
         case .studioSoft: return "Estudio Suave"
         case .dramaticRim: return "Contraluz Pro"
         case .cleanDaylight: return "Luz Día"
+        case .architecturalLoft: return "Loft Arquitectónico"
+        case .neonCyber: return "Neón Controlado"
+        case .goldenSunset: return "Hora Dorada"
         }
     }
 }

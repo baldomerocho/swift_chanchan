@@ -44,6 +44,7 @@ struct ChanProjectManifest: Codable, Sendable {
         var cameraPose: CameraPose
         var lightingPreset: StudioLightingPreset
         var lightIntensity: Float
+        var environmentRotation: Float?
         var glassReflectionEnabled: Bool
         var glassReflectionStrength: Float
         var showShadow: Bool
@@ -52,6 +53,7 @@ struct ChanProjectManifest: Codable, Sendable {
         var exportPreset: ExportResolutionPreset
         var screenAssetFilename: String?
         var screenImageName: String
+        var screenVideoPath: String?
         var animation: MockupAnimationConfig?
     }
 
@@ -165,6 +167,7 @@ enum ChanProjectIO {
             cameraPose: sceneState.cameraPose,
             lightingPreset: sceneState.lightingPreset,
             lightIntensity: sceneState.lightIntensity,
+            environmentRotation: sceneState.environmentRotation,
             glassReflectionEnabled: sceneState.glassReflectionEnabled,
             glassReflectionStrength: sceneState.glassReflectionStrength,
             showShadow: sceneState.showShadow,
@@ -173,6 +176,7 @@ enum ChanProjectIO {
             exportPreset: sceneState.exportPreset,
             screenAssetFilename: mockupScreenFile,
             screenImageName: sceneState.screenImageName,
+            screenVideoPath: sceneState.screenVideoURL?.path,
             animation: sceneState.animation
         )
 
@@ -329,6 +333,7 @@ enum ChanProjectIO {
         sceneState.selectedPreset = nil
         sceneState.lightingPreset = m.lightingPreset
         sceneState.lightIntensity = m.lightIntensity
+        sceneState.environmentRotation = m.environmentRotation ?? 0.0
         sceneState.glassReflectionEnabled = m.glassReflectionEnabled
         sceneState.glassReflectionStrength = m.glassReflectionStrength
         sceneState.showShadow = m.showShadow
@@ -337,6 +342,11 @@ enum ChanProjectIO {
         sceneState.exportPreset = m.exportPreset
         sceneState.screenImageName = m.screenImageName
         sceneState.screenImage = loadAsset(m.screenAssetFilename) ?? ScreenTextureProvider.makeSampleScreenImage(for: mDevice)
+        if let videoPath = m.screenVideoPath, FileManager.default.fileExists(atPath: videoPath) {
+            sceneState.screenVideoURL = URL(fileURLWithPath: videoPath)
+        } else {
+            sceneState.screenVideoURL = nil
+        }
         sceneState.animation = m.animation ?? AnimationMotionPreset.heroReveal.makeConfig()
         sceneState.isPlayingAnimation = false
         sceneState.animationProgress = 0.0
