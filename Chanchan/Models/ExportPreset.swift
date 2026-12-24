@@ -253,23 +253,45 @@ enum StudioStoneMaterial: String, CaseIterable, Identifiable, Codable, Sendable 
 
     var pbrRoughness: Float {
         switch self {
-        case .onyxGold: return 0.14
-        case .neroMarquina: return 0.18
-        case .jadeMaya: return 0.22
-        case .chineseJade: return 0.26
-        case .carraraMarble: return 0.28
-        case .travertine: return 0.56
+        case .onyxGold: return 0.22
+        case .neroMarquina: return 0.24
+        case .jadeMaya: return 0.24
+        case .chineseJade: return 0.28
+        case .carraraMarble: return 0.29
+        case .travertine: return 0.58
         }
     }
 
     var clearcoatIntensity: Float {
         switch self {
-        case .onyxGold: return 0.75
-        case .neroMarquina: return 0.55
-        case .jadeMaya: return 0.65
-        case .chineseJade: return 0.45
-        case .carraraMarble: return 0.35
-        case .travertine: return 0.08
+        case .onyxGold: return 0.18
+        case .jadeMaya: return 0.16
+        case .neroMarquina: return 0.14
+        case .chineseJade: return 0.12
+        case .carraraMarble: return 0.10
+        case .travertine: return 0.0
+        }
+    }
+
+    var normalStrength: Float {
+        switch self {
+        case .travertine: return 2.10
+        case .onyxGold: return 1.05
+        case .neroMarquina: return 0.90
+        case .jadeMaya: return 0.85
+        case .carraraMarble: return 0.72
+        case .chineseJade: return 0.55
+        }
+    }
+
+    var roughnessSpread: Float {
+        switch self {
+        case .travertine: return 0.24
+        case .onyxGold: return 0.16
+        case .neroMarquina: return 0.15
+        case .jadeMaya: return 0.14
+        case .carraraMarble: return 0.12
+        case .chineseJade: return 0.10
         }
     }
 }

@@ -10,7 +10,12 @@ enum StudioStageBuilder {
     static let stageEntityName = "chanchan_studio_stage"
     static let floorReflectionName = "chanchan_stage_floor_reflection"
     private static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
-    private static var stoneTextureCache: [StudioStoneMaterial: TextureResource] = [:]
+    private struct StonePBRTextures {
+        let baseColor: TextureResource
+        let normal: TextureResource?
+        let roughness: TextureResource?
+    }
+    private static var stoneTextureCache: [StudioStoneMaterial: StonePBRTextures] = [:]
 
     struct StageMetrics {
         let topY: Float
@@ -39,36 +44,185 @@ enum StudioStageBuilder {
 
     static func makeStonePBRMaterial(for stone: StudioStoneMaterial) async -> PhysicallyBasedMaterial {
         var mat = PhysicallyBasedMaterial()
-        let texture = await stoneTexture(for: stone)
-        if let texture {
-            mat.baseColor = .init(tint: .white, texture: .init(texture))
+        if let bundle = await stoneTextures(for: stone) {
+            mat.baseColor = .init(tint: .white, texture: .init(bundle.baseColor))
+            if let normalTex = bundle.normal {
+                mat.normal = .init(texture: .init(normalTex))
+            }
+            if let roughTex = bundle.roughness {
+                mat.roughness = .init(scale: 1.0, texture: .init(roughTex))
+            } else {
+                mat.roughness = .init(floatLiteral: stone.pbrRoughness)
+            }
         } else {
             let fallback = stone.backgroundStyle.gradientColors.0.nsColor
             mat.baseColor = .init(tint: fallback)
+            mat.roughness = .init(floatLiteral: stone.pbrRoughness)
         }
         mat.metallic = .init(floatLiteral: 0.02)
-        mat.roughness = .init(floatLiteral: stone.pbrRoughness)
         mat.clearcoat = .init(floatLiteral: stone.clearcoatIntensity)
-        mat.clearcoatRoughness = .init(floatLiteral: 0.12)
+        mat.clearcoatRoughness = .init(floatLiteral: 0.20)
         return mat
     }
 
-    private static func stoneTexture(for stone: StudioStoneMaterial) async -> TextureResource? {
+    private static func stoneTextures(for stone: StudioStoneMaterial) async -> StonePBRTextures? {
         if let cached = stoneTextureCache[stone] {
             return cached
         }
-        guard let cg = BackgroundRenderer.stoneImage(for: stone.backgroundStyle) else {
+        guard let cg = BackgroundRenderer.stoneImage(for: stone.backgroundStyle),
+              let baseTex = try? await TextureResource(
+                  image: cg,
+                  withName: "chanchan_stage_stone_\(stone.rawValue)",
+                  options: .init(semantic: .color)
+              ) else {
             return nil
         }
-        guard let tex = try? await TextureResource(
-            image: cg,
-            withName: "chanchan_stage_stone_\(stone.rawValue)",
-            options: .init(semantic: .color)
+
+        let (normalCG, roughnessCG) = makeMicroReliefMaps(from: cg, stone: stone)
+        var normalTex: TextureResource?
+        if let normalCG {
+            normalTex = try? await TextureResource(
+                image: normalCG,
+                withName: "chanchan_stage_normal_\(stone.rawValue)",
+                options: .init(semantic: .normal)
+            )
+        }
+        var roughnessTex: TextureResource?
+        if let roughnessCG {
+            roughnessTex = try? await TextureResource(
+                image: roughnessCG,
+                withName: "chanchan_stage_roughness_\(stone.rawValue)",
+                options: .init(semantic: .raw)
+            )
+        }
+
+        let bundle = StonePBRTextures(baseColor: baseTex, normal: normalTex, roughness: roughnessTex)
+        stoneTextureCache[stone] = bundle
+        return bundle
+    }
+
+    /// Derives subtle tangent-space Sobel normal and variable roughness maps directly from the stone's
+    /// real veining and pores so HDRI specular reflections break organically across the surface.
+    private static func makeMicroReliefMaps(
+        from source: CGImage,
+        stone: StudioStoneMaterial
+    ) -> (normal: CGImage?, roughness: CGImage?) {
+        let w = 1024
+        let h = 576
+        let count = w * h
+        let srgb = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+
+        var srcPixels = [UInt8](repeating: 0, count: count * 4)
+        guard let readCtx = CGContext(
+            data: &srcPixels,
+            width: w,
+            height: h,
+            bitsPerComponent: 8,
+            bytesPerRow: w * 4,
+            space: srgb,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            return nil
+            return (nil, nil)
         }
-        stoneTextureCache[stone] = tex
-        return tex
+        readCtx.interpolationQuality = .high
+        readCtx.draw(source, in: CGRect(x: 0, y: 0, width: w, height: h))
+
+        // Luminance field + ultra-subtle deterministic mineral tooth hash
+        var lum = [Float](repeating: 0, count: count)
+        var goldMask = [Float](repeating: 0, count: count)
+        let isOnyx = (stone == .onyxGold)
+        for idx in 0..<count {
+            let p = idx * 4
+            let r = Float(srcPixels[p]) / 255.0
+            let g = Float(srcPixels[p + 1]) / 255.0
+            let b = Float(srcPixels[p + 2]) / 255.0
+            let l = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            // Deterministic fast hash -> [-0.009, +0.009]
+            var hVal = UInt32(truncatingIfNeeded: idx &* 374761393)
+            hVal = (hVal ^ (hVal >> 13)) &* 1274126177
+            hVal = hVal ^ (hVal >> 16)
+            let grain = (Float(hVal & 0xFFFF) / 65535.0 - 0.5) * 0.018
+            lum[idx] = max(0, min(1, l + grain))
+            if isOnyx && (r - b > 0.07) && l > 0.18 {
+                goldMask[idx] = 1.0
+            }
+        }
+
+        var normalPixels = [UInt8](repeating: 255, count: count * 4)
+        var roughPixels = [UInt8](repeating: 255, count: count * 4)
+
+        let strength = stone.normalStrength
+        let baseRough = stone.pbrRoughness
+        let spread = stone.roughnessSpread
+
+        @inline(__always)
+        func sampleLum(_ x: Int, _ y: Int) -> Float {
+            let cx = max(0, min(w - 1, x))
+            let cy = max(0, min(h - 1, y))
+            return lum[cy * w + cx]
+        }
+
+        for y in 0..<h {
+            for x in 0..<w {
+                let tl = sampleLum(x - 1, y - 1)
+                let tc = sampleLum(x,     y - 1)
+                let tr = sampleLum(x + 1, y - 1)
+                let ml = sampleLum(x - 1, y)
+                let mr = sampleLum(x + 1, y)
+                let bl = sampleLum(x - 1, y + 1)
+                let bc = sampleLum(x,     y + 1)
+                let br = sampleLum(x + 1, y + 1)
+
+                let gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl)
+                let gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr)
+
+                // Tangent-space normal
+                let n = simd_normalize(SIMD3<Float>(-gx * strength, -gy * strength, 1.0))
+                let p = (y * w + x) * 4
+                normalPixels[p]     = UInt8(max(0, min(255, Int(round((n.x * 0.5 + 0.5) * 255.0)))))
+                normalPixels[p + 1] = UInt8(max(0, min(255, Int(round((n.y * 0.5 + 0.5) * 255.0)))))
+                normalPixels[p + 2] = UInt8(max(0, min(255, Int(round((n.z * 0.5 + 0.5) * 255.0)))))
+                normalPixels[p + 3] = 255
+
+                // Variable roughness following real veins, pores, and gold flecks
+                let idx = y * w + x
+                let l = lum[idx]
+                let edge = min(1.0, hypot(gx, gy) * 3.0)
+                var hVal = UInt32(truncatingIfNeeded: idx &* 668265263)
+                hVal = (hVal ^ (hVal >> 15)) &* 2246822519
+                let tooth = (Float(hVal & 0xFFFF) / 65535.0 - 0.5) * 0.030
+
+                var rough = baseRough + spread * edge * 0.65 + spread * (0.5 - l) * 0.45 + tooth
+                if isOnyx && goldMask[idx] > 0.5 {
+                    rough -= 0.07
+                }
+                let rv = UInt8(max(0, min(255, Int(round(max(0.08, min(0.92, rough)) * 255.0)))))
+                roughPixels[p]     = rv
+                roughPixels[p + 1] = rv
+                roughPixels[p + 2] = rv
+                roughPixels[p + 3] = 255
+            }
+        }
+
+        func makeImage(_ pixels: inout [UInt8]) -> CGImage? {
+            let data = Data(pixels)
+            guard let provider = CGDataProvider(data: data as CFData) else { return nil }
+            return CGImage(
+                width: w,
+                height: h,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: w * 4,
+                space: srgb,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+            )
+        }
+
+        return (makeImage(&normalPixels), makeImage(&roughPixels))
     }
 
     static func buildStage(
