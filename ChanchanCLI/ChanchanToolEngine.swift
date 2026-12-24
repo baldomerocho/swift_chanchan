@@ -335,6 +335,7 @@ final class ChanchanToolEngine {
             "stagePreset": ctx.scene.stagePreset.rawValue,
             "stageMaterial": ctx.scene.stageMaterial.rawValue,
             "stageReflectionEnabled": ctx.scene.stageReflectionEnabled,
+            "stageReliefEnabled": ctx.scene.stageReliefEnabled,
             "exportPreset": ctx.scene.exportPreset.rawValue,
             "screenImageName": ctx.scene.screenImageName,
             "animation": animationDict(ctx.scene.animation),
@@ -454,6 +455,7 @@ final class ChanchanToolEngine {
             stagePreset: scene.stagePreset,
             stageMaterial: scene.stageMaterial,
             stageReflectionEnabled: scene.stageReflectionEnabled,
+            stageReliefEnabled: scene.stageReliefEnabled,
             animation: scene.animation,
             textOverlay: scene.textOverlay,
             codec: codec,
@@ -595,6 +597,9 @@ final class ChanchanToolEngine {
         }
         if let stageRef = boolArg(args, "stageReflectionEnabled") {
             scene.setStageReflectionEnabled(stageRef)
+        }
+        if let stageRel = boolArg(args, "stageReliefEnabled") {
+            scene.setStageReliefEnabled(stageRel)
         }
         if let hex1 = stringArg(args, "customBgColor1"), let c1 = parseHexColor(hex1) {
             scene.customBackground.color1 = c1

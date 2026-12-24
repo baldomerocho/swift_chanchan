@@ -57,6 +57,7 @@ final class VideoExporter {
         var stagePreset: StudioStagePreset = .none
         var stageMaterial: StudioStoneMaterial = .carraraMarble
         var stageReflectionEnabled: Bool = true
+        var stageReliefEnabled: Bool = true
         let animation: MockupAnimationConfig
         var textOverlay: VideoTextOverlayConfig? = nil
         let codec: VideoExportCodec
@@ -170,7 +171,8 @@ final class VideoExporter {
                 device: request.deviceSpec,
                 composition: request.composition,
                 screenImage: request.screenImage,
-                floorReflectionEnabled: request.stageReflectionEnabled
+                floorReflectionEnabled: request.stageReflectionEnabled,
+                reliefEnabled: request.stageReliefEnabled
             )
             stageContainer.addChild(stage)
             root.addChild(stageContainer)

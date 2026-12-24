@@ -318,6 +318,7 @@ struct VideoExportSheetView: View {
             stagePreset: state.stagePreset,
             stageMaterial: state.stageMaterial,
             stageReflectionEnabled: state.stageReflectionEnabled,
+            stageReliefEnabled: state.stageReliefEnabled,
             animation: state.animation,
             textOverlay: state.textOverlay,
             codec: codec,

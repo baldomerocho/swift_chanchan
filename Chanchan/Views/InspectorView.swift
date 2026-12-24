@@ -672,6 +672,15 @@ struct InspectorView: View {
                     )
                     .font(.caption)
                     .padding(.top, 2)
+
+                    Toggle(
+                        "Micro-relieve de piedra",
+                        isOn: Binding(
+                            get: { state.stageReliefEnabled },
+                            set: { state.setStageReliefEnabled($0) }
+                        )
+                    )
+                    .font(.caption)
                 }
             }
 

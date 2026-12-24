@@ -51,6 +51,7 @@ final class OffscreenRenderer {
         var stagePreset: StudioStagePreset = .none
         var stageMaterial: StudioStoneMaterial = .carraraMarble
         var stageReflectionEnabled: Bool = true
+        var stageReliefEnabled: Bool = true
     }
 
     func renderImage(
@@ -83,7 +84,8 @@ final class OffscreenRenderer {
             backgroundImage: state.backgroundImage,
             stagePreset: effectiveStage,
             stageMaterial: state.stageMaterial,
-            stageReflectionEnabled: state.stageReflectionEnabled
+            stageReflectionEnabled: state.stageReflectionEnabled,
+            stageReliefEnabled: state.stageReliefEnabled
         )
         let rendered3D = try await renderTransparentDevice(params: params, width: width, height: height)
         let baseImage: CGImage
@@ -179,7 +181,8 @@ final class OffscreenRenderer {
                 device: params.deviceSpec,
                 composition: params.composition,
                 screenImage: params.screenImage,
-                floorReflectionEnabled: params.stageReflectionEnabled
+                floorReflectionEnabled: params.stageReflectionEnabled,
+                reliefEnabled: params.stageReliefEnabled
             )
             stageContainer.addChild(stage)
             root.addChild(stageContainer)

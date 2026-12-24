@@ -21,6 +21,7 @@ final class ViewportSceneController {
     var appliedStagePreset: StudioStagePreset = .none
     var appliedStageMaterial: StudioStoneMaterial = .carraraMarble
     var appliedStageReflection = true
+    var appliedStageRelief = true
     var appliedCastsShadows = false
     var appliedShadowVisible = false
     var cachedShadowTexture: TextureResource?
@@ -218,12 +219,14 @@ final class ViewportSceneController {
             || appliedStagePreset != state.stagePreset
             || appliedStageMaterial != state.stageMaterial
             || appliedStageReflection != state.stageReflectionEnabled
+            || appliedStageRelief != state.stageReliefEnabled
             || needsGeometry
             || (needsMaterial && state.stagePreset != .none && state.stageReflectionEnabled) {
             appliedStageRevision = state.stageRevision
             appliedStagePreset = state.stagePreset
             appliedStageMaterial = state.stageMaterial
             appliedStageReflection = state.stageReflectionEnabled
+            appliedStageRelief = state.stageReliefEnabled
             stageContainer.children.removeAll()
             if state.stagePreset != .none {
                 let stage = await StudioStageBuilder.buildStage(
@@ -232,7 +235,8 @@ final class ViewportSceneController {
                     device: state.selectedDevice,
                     composition: state.sceneComposition,
                     screenImage: state.screenImage,
-                    floorReflectionEnabled: state.stageReflectionEnabled
+                    floorReflectionEnabled: state.stageReflectionEnabled,
+                    reliefEnabled: state.stageReliefEnabled
                 )
                 stageContainer.addChild(stage)
                 if let iblEntity = activeIBLEntity {
@@ -425,7 +429,7 @@ struct ViewportView: View {
     }
 
     private var syncTriggerKey: String {
-        "\(state.geometryRevision)-\(state.materialRevision)-\(state.lightingRevision)-\(state.stageRevision)-\(state.stagePreset.rawValue)-\(state.stageMaterial.rawValue)-\(state.stageReflectionEnabled)-\(state.showShadow)-\(state.lightIntensity)-\(state.glassReflectionEnabled)-\(state.glassReflectionStrength)-\(state.screenContentMode.rawValue)"
+        "\(state.geometryRevision)-\(state.materialRevision)-\(state.lightingRevision)-\(state.stageRevision)-\(state.stagePreset.rawValue)-\(state.stageMaterial.rawValue)-\(state.stageReflectionEnabled)-\(state.stageReliefEnabled)-\(state.showShadow)-\(state.lightIntensity)-\(state.glassReflectionEnabled)-\(state.glassReflectionStrength)-\(state.screenContentMode.rawValue)"
     }
 
     private func handleDroppedURL(_ url: URL) {

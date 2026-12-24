@@ -42,26 +42,39 @@ enum StudioStageBuilder {
         }
     }
 
-    static func makeStonePBRMaterial(for stone: StudioStoneMaterial) async -> PhysicallyBasedMaterial {
+    static func makeStonePBRMaterial(
+        for stone: StudioStoneMaterial,
+        reflectionEnabled: Bool = true,
+        reliefEnabled: Bool = true
+    ) async -> PhysicallyBasedMaterial {
         var mat = PhysicallyBasedMaterial()
         if let bundle = await stoneTextures(for: stone) {
             mat.baseColor = .init(tint: .white, texture: .init(bundle.baseColor))
-            if let normalTex = bundle.normal {
+            if reliefEnabled, let normalTex = bundle.normal {
                 mat.normal = .init(texture: .init(normalTex))
             }
-            if let roughTex = bundle.roughness {
-                mat.roughness = .init(scale: 1.0, texture: .init(roughTex))
+            if reflectionEnabled {
+                if reliefEnabled, let roughTex = bundle.roughness {
+                    mat.roughness = .init(scale: 1.0, texture: .init(roughTex))
+                } else {
+                    mat.roughness = .init(floatLiteral: stone.pbrRoughness)
+                }
+                mat.metallic = .init(floatLiteral: 0.02)
+                mat.clearcoat = .init(floatLiteral: stone.clearcoatIntensity)
+                mat.clearcoatRoughness = .init(floatLiteral: 0.24)
             } else {
-                mat.roughness = .init(floatLiteral: stone.pbrRoughness)
+                // Pure velvety matte stone when reflection is disabled
+                mat.roughness = .init(floatLiteral: 0.86)
+                mat.metallic = .init(floatLiteral: 0.0)
+                mat.clearcoat = .init(floatLiteral: 0.0)
             }
         } else {
             let fallback = stone.backgroundStyle.gradientColors.0.nsColor
             mat.baseColor = .init(tint: fallback)
-            mat.roughness = .init(floatLiteral: stone.pbrRoughness)
+            mat.roughness = .init(floatLiteral: reflectionEnabled ? stone.pbrRoughness : 0.86)
+            mat.metallic = .init(floatLiteral: reflectionEnabled ? 0.02 : 0.0)
+            mat.clearcoat = .init(floatLiteral: reflectionEnabled ? stone.clearcoatIntensity : 0.0)
         }
-        mat.metallic = .init(floatLiteral: 0.02)
-        mat.clearcoat = .init(floatLiteral: stone.clearcoatIntensity)
-        mat.clearcoatRoughness = .init(floatLiteral: 0.20)
         return mat
     }
 
@@ -127,7 +140,23 @@ enum StudioStageBuilder {
         readCtx.interpolationQuality = .high
         readCtx.draw(source, in: CGRect(x: 0, y: 0, width: w, height: h))
 
-        // Luminance field + ultra-subtle deterministic mineral tooth hash
+        // Pre-smooth source image with gaussian blur (radius 2.0) to eliminate pixel/JPEG noise
+        // so the Sobel micro-relief reads as honed architectural stone rather than wet/bumpy rock.
+        let extent = CGRect(x: 0, y: 0, width: w, height: h)
+        let preInput = CIImage(cgImage: source)
+        let scaleX = CGFloat(w) / max(1, preInput.extent.width)
+        let scaleY = CGFloat(h) / max(1, preInput.extent.height)
+        let scaledCI = preInput.transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY)).cropped(to: extent)
+        let preBlur = CIFilter.gaussianBlur()
+        preBlur.inputImage = scaledCI.clampedToExtent()
+        preBlur.radius = 2.0
+        if let smoothCI = preBlur.outputImage?.cropped(to: extent),
+           let smoothCG = ciContext.createCGImage(smoothCI, from: extent) {
+            readCtx.clear(extent)
+            readCtx.draw(smoothCG, in: extent)
+        }
+
+        // Clean luminance field (no synthetic random grain noise)
         var lum = [Float](repeating: 0, count: count)
         var goldMask = [Float](repeating: 0, count: count)
         let isOnyx = (stone == .onyxGold)
@@ -137,12 +166,7 @@ enum StudioStageBuilder {
             let g = Float(srcPixels[p + 1]) / 255.0
             let b = Float(srcPixels[p + 2]) / 255.0
             let l = 0.2126 * r + 0.7152 * g + 0.0722 * b
-            // Deterministic fast hash -> [-0.009, +0.009]
-            var hVal = UInt32(truncatingIfNeeded: idx &* 374761393)
-            hVal = (hVal ^ (hVal >> 13)) &* 1274126177
-            hVal = hVal ^ (hVal >> 16)
-            let grain = (Float(hVal & 0xFFFF) / 65535.0 - 0.5) * 0.018
-            lum[idx] = max(0, min(1, l + grain))
+            lum[idx] = max(0, min(1, l))
             if isOnyx && (r - b > 0.07) && l > 0.18 {
                 goldMask[idx] = 1.0
             }
@@ -184,19 +208,16 @@ enum StudioStageBuilder {
                 normalPixels[p + 2] = UInt8(max(0, min(255, Int(round((n.z * 0.5 + 0.5) * 255.0)))))
                 normalPixels[p + 3] = 255
 
-                // Variable roughness following real veins, pores, and gold flecks
+                // Gentle variable roughness following real veins, pores, and gold flecks
                 let idx = y * w + x
                 let l = lum[idx]
-                let edge = min(1.0, hypot(gx, gy) * 3.0)
-                var hVal = UInt32(truncatingIfNeeded: idx &* 668265263)
-                hVal = (hVal ^ (hVal >> 15)) &* 2246822519
-                let tooth = (Float(hVal & 0xFFFF) / 65535.0 - 0.5) * 0.030
+                let edge = min(1.0, hypot(gx, gy) * 1.8)
 
-                var rough = baseRough + spread * edge * 0.65 + spread * (0.5 - l) * 0.45 + tooth
+                var rough = baseRough + spread * edge * 0.45 + spread * (0.5 - l) * 0.35
                 if isOnyx && goldMask[idx] > 0.5 {
-                    rough -= 0.07
+                    rough -= 0.04
                 }
-                let rv = UInt8(max(0, min(255, Int(round(max(0.08, min(0.92, rough)) * 255.0)))))
+                let rv = UInt8(max(0, min(255, Int(round(max(0.14, min(0.92, rough)) * 255.0)))))
                 roughPixels[p]     = rv
                 roughPixels[p + 1] = rv
                 roughPixels[p + 2] = rv
@@ -231,14 +252,19 @@ enum StudioStageBuilder {
         device: DeviceSpec,
         composition: SceneCompositionPreset,
         screenImage: CGImage? = nil,
-        floorReflectionEnabled: Bool = true
+        floorReflectionEnabled: Bool = true,
+        reliefEnabled: Bool = true
     ) async -> Entity {
         let root = Entity()
         root.name = stageEntityName
         guard preset != .none else { return root }
 
         let metrics = floorMetrics(for: device, composition: composition)
-        let stoneMat = await makeStonePBRMaterial(for: material)
+        let stoneMat = await makeStonePBRMaterial(
+            for: material,
+            reflectionEnabled: floorReflectionEnabled,
+            reliefEnabled: reliefEnabled
+        )
 
         switch preset {
         case .none:
@@ -274,7 +300,7 @@ enum StudioStageBuilder {
         preset: StudioStagePreset,
         material: StudioStoneMaterial
     ) async -> Entity? {
-        guard preset != .none, material.clearcoatIntensity >= 0.15 else { return nil }
+        guard preset != .none, material != .travertine else { return nil }
         let metrics = floorMetrics(for: device, composition: composition)
 
         let size = 256
@@ -382,7 +408,7 @@ enum StudioStageBuilder {
 
         var mat = UnlitMaterial()
         mat.color = .init(tint: .white, texture: .init(tex))
-        let opacity = max(0.08, min(0.45, material.clearcoatIntensity * 0.55))
+        let opacity = max(0.10, min(0.32, (1.0 - material.pbrRoughness) * 0.36))
         mat.blending = .transparent(opacity: .init(scale: opacity))
 
         // Size cleanly inside the top stone face so reflection never overhangs edges

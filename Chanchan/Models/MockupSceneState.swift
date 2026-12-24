@@ -38,6 +38,7 @@ final class MockupSceneState {
     var stagePreset: StudioStagePreset = .none
     var stageMaterial: StudioStoneMaterial = .carraraMarble
     var stageReflectionEnabled: Bool = true
+    var stageReliefEnabled: Bool = true
     var customBackground: CustomBackgroundConfig = CustomBackgroundConfig()
     var backgroundImage: CGImage? = nil
     var backgroundImageName: String = "Sin imagen"
@@ -88,6 +89,7 @@ final class MockupSceneState {
         let stagePreset: StudioStagePreset
         let stageMaterial: StudioStoneMaterial
         let stageReflectionEnabled: Bool
+        let stageReliefEnabled: Bool
         let customBackground: CustomBackgroundConfig
         let animation: MockupAnimationConfig
         let textOverlay: VideoTextOverlayConfig
@@ -113,6 +115,7 @@ final class MockupSceneState {
             stagePreset: stagePreset,
             stageMaterial: stageMaterial,
             stageReflectionEnabled: stageReflectionEnabled,
+            stageReliefEnabled: stageReliefEnabled,
             customBackground: customBackground,
             animation: animation,
             textOverlay: textOverlay
@@ -128,7 +131,7 @@ final class MockupSceneState {
     private func applySnapshot(_ s: UndoSnapshot) {
         let geoChanged = (sceneComposition != s.composition || selectedDevice.id != s.device.id || secondaryDevice.id != s.secondaryDevice.id)
         let lightChanged = (lightingPreset != s.lightingPreset || lightIntensity != s.lightIntensity)
-        let stageChanged = (stagePreset != s.stagePreset || stageMaterial != s.stageMaterial || stageReflectionEnabled != s.stageReflectionEnabled)
+        let stageChanged = (stagePreset != s.stagePreset || stageMaterial != s.stageMaterial || stageReflectionEnabled != s.stageReflectionEnabled || stageReliefEnabled != s.stageReliefEnabled)
         sceneComposition = s.composition
         selectedDevice = s.device
         selectedFinish = s.finish
@@ -143,6 +146,7 @@ final class MockupSceneState {
         stagePreset = s.stagePreset
         stageMaterial = s.stageMaterial
         stageReflectionEnabled = s.stageReflectionEnabled
+        stageReliefEnabled = s.stageReliefEnabled
         customBackground = s.customBackground
         animation = s.animation
         textOverlay = s.textOverlay
@@ -370,6 +374,13 @@ final class MockupSceneState {
         guard stageReflectionEnabled != enabled else { return }
         recordUndoSnapshot()
         stageReflectionEnabled = enabled
+        stageRevision += 1
+    }
+
+    func setStageReliefEnabled(_ enabled: Bool) {
+        guard stageReliefEnabled != enabled else { return }
+        recordUndoSnapshot()
+        stageReliefEnabled = enabled
         stageRevision += 1
     }
 

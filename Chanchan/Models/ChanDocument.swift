@@ -53,6 +53,7 @@ struct ChanProjectManifest: Codable, Sendable {
         var stagePreset: StudioStagePreset?
         var stageMaterial: StudioStoneMaterial?
         var stageReflectionEnabled: Bool?
+        var stageReliefEnabled: Bool?
         var exportPreset: ExportResolutionPreset
         var screenAssetFilename: String?
         var screenImageName: String
@@ -202,6 +203,7 @@ enum ChanProjectIO {
             stagePreset: sceneState.stagePreset,
             stageMaterial: sceneState.stageMaterial,
             stageReflectionEnabled: sceneState.stageReflectionEnabled,
+            stageReliefEnabled: sceneState.stageReliefEnabled,
             exportPreset: sceneState.exportPreset,
             screenAssetFilename: mockupScreenFile,
             screenImageName: sceneState.screenImageName,
@@ -380,6 +382,7 @@ enum ChanProjectIO {
         sceneState.stagePreset = m.stagePreset ?? .none
         sceneState.stageMaterial = m.stageMaterial ?? .carraraMarble
         sceneState.stageReflectionEnabled = m.stageReflectionEnabled ?? true
+        sceneState.stageReliefEnabled = m.stageReliefEnabled ?? true
         sceneState.exportPreset = m.exportPreset
         sceneState.screenImageName = m.screenImageName
         sceneState.screenImage = loadAsset(m.screenAssetFilename) ?? ScreenTextureProvider.makeSampleScreenImage(for: mDevice)
