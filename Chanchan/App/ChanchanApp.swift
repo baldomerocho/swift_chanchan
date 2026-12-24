@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 @main
 struct ChanchanApp: App {
+    @Environment(\.openWindow) private var openWindow
+    @State private var showSplash = true
     @State private var workspaceMode: AppWorkspaceMode = .mockup3D
     @State private var currentDocumentURL: URL?
     @State private var sceneState = MockupSceneState()
@@ -26,6 +28,17 @@ struct ChanchanApp: App {
                 onOpenProject: openProjectPanel
             )
             .frame(minWidth: 1180, minHeight: 740)
+            .overlay {
+                if showSplash {
+                    SplashScreenView {
+                        withAnimation(.easeOut(duration: 0.42)) {
+                            showSplash = false
+                        }
+                    }
+                    .transition(.opacity)
+                    .zIndex(100)
+                }
+            }
             .onOpenURL { url in
                 if url.pathExtension.lowercased() == "chan" {
                     openProject(at: url)
@@ -35,6 +48,12 @@ struct ChanchanApp: App {
         .defaultSize(width: 1420, height: 890)
         .windowToolbarStyle(.unified)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("Acerca de Chanchan") {
+                    openWindow(id: "about-chanchan")
+                }
+            }
+
             CommandGroup(replacing: .newItem) {
                 Button("Abrir proyecto (.chan)…") {
                     openProjectPanel()
@@ -207,6 +226,12 @@ struct ChanchanApp: App {
                 }
             }
         }
+
+        Window("Acerca de Chanchan", id: "about-chanchan") {
+            AboutChanchanView()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
     }
 
     // MARK: - .chan Project Persistence

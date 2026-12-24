@@ -19,6 +19,7 @@
 		23612E11AD87900CEFFA018D /* ChanchanToolEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38FCBEA796525074FDF7B0A4 /* ChanchanToolEngine.swift */; };
 		26A7CD906C7E8A1378B78288 /* StoreSlideCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3348D45B593217D1252FEA54 /* StoreSlideCompositor.swift */; };
 		27AF8702D1A55B4D47F13DF5 /* MCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E498B5BF2237FC2E6AE949FF /* MCPServer.swift */; };
+		29F4BD06E4440EAB9C15C30B /* AboutChanchanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76ACDF349EF165588AEC94B9 /* AboutChanchanView.swift */; };
 		2B007211E62B64F32FD49373 /* StudioLightingBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F606316478C9BEB957C51000 /* StudioLightingBuilder.swift */; };
 		30EE67F88FB9C0F0029AE8B3 /* CameraPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6986C5E566B2CF6746027F06 /* CameraPreset.swift */; };
 		32C31B2D6A8837725BEAFD78 /* DeviceMeshBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F3AFBF9CC60C93E3A936FC /* DeviceMeshBuilder.swift */; };
@@ -56,6 +57,7 @@
 		CC2AE7C1D95477F22080263B /* ImageOutputEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A998980B876707CA77B05A /* ImageOutputEncoder.swift */; };
 		CDEA702C307CED8C8437B693 /* BackgroundRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC58D4CDA66F66F7F406C66C /* BackgroundRenderer.swift */; };
 		CE513A2521DDE75217F66C57 /* StoreTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB22C1E98267DDB66D86A994 /* StoreTemplate.swift */; };
+		D17672E4557DB8314DF487E8 /* SplashScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0769E59D55F84BBBD61917B /* SplashScreenView.swift */; };
 		D7194CD2521B05D522A99C5C /* VideoOverlaySpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D96AD4A4B03BE21E1584014 /* VideoOverlaySpec.swift */; };
 		D8CEFBA1B366994735796DBD /* ExportSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4C7E082D68B2DAEBA4D280 /* ExportSheetView.swift */; };
 		F8F8D55BE04D81E8FC57AEAF /* VideoTimelineDockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E06AF60C6D0D72FB1525F5 /* VideoTimelineDockView.swift */; };
@@ -85,6 +87,7 @@
 		665BD5DB73208C7AB3BB7673 /* StoreBatchExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreBatchExportSheet.swift; sourceTree = "<group>"; };
 		6986C5E566B2CF6746027F06 /* CameraPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreset.swift; sourceTree = "<group>"; };
 		6DA05BBF842D2927451AA2DE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		76ACDF349EF165588AEC94B9 /* AboutChanchanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutChanchanView.swift; sourceTree = "<group>"; };
 		7713544FC751F9040581F4D0 /* Chanchan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chanchan.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7D96AD4A4B03BE21E1584014 /* VideoOverlaySpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoOverlaySpec.swift; sourceTree = "<group>"; };
 		804A97468D4E1E657AFF460D /* ExportPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportPreset.swift; sourceTree = "<group>"; };
@@ -92,6 +95,7 @@
 		9513AC6F3D5D7354729DBAB0 /* OffscreenRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffscreenRenderer.swift; sourceTree = "<group>"; };
 		A87626400267F8292DCED667 /* StoreInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreInspectorView.swift; sourceTree = "<group>"; };
 		A8A1E3E0A21F712375CBE9EA /* CaptureCollectorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureCollectorState.swift; sourceTree = "<group>"; };
+		B0769E59D55F84BBBD61917B /* SplashScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashScreenView.swift; sourceTree = "<group>"; };
 		B1A998980B876707CA77B05A /* ImageOutputEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageOutputEncoder.swift; sourceTree = "<group>"; };
 		BA4C7E082D68B2DAEBA4D280 /* ExportSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheetView.swift; sourceTree = "<group>"; };
 		BB22C1E98267DDB66D86A994 /* StoreTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTemplate.swift; sourceTree = "<group>"; };
@@ -120,10 +124,12 @@
 		2ABA5DA42FFF159BB2B11783 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				76ACDF349EF165588AEC94B9 /* AboutChanchanView.swift */,
 				3462ACECC376B44E40095FDA /* CaptureCollectorView.swift */,
 				EB306E16A2A34DC9200E25D8 /* ContentView.swift */,
 				BA4C7E082D68B2DAEBA4D280 /* ExportSheetView.swift */,
 				C9E493333CB93A0F05A7A68F /* InspectorView.swift */,
+				B0769E59D55F84BBBD61917B /* SplashScreenView.swift */,
 				665BD5DB73208C7AB3BB7673 /* StoreBatchExportSheet.swift */,
 				DBB4BFABED487BC6624EBDAE /* StoreComposerView.swift */,
 				A87626400267F8292DCED667 /* StoreInspectorView.swift */,
@@ -300,6 +306,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				29F4BD06E4440EAB9C15C30B /* AboutChanchanView.swift in Sources */,
 				67B13B13D97A9C705DBE1F8E /* AnimationSpec.swift in Sources */,
 				CDEA702C307CED8C8437B693 /* BackgroundRenderer.swift in Sources */,
 				30EE67F88FB9C0F0029AE8B3 /* CameraPreset.swift in Sources */,
@@ -318,6 +325,7 @@
 				3D0AE11D7D2DACD88E8682DA /* MockupSceneState.swift in Sources */,
 				B766E0BBBD9F07E77D0A35FF /* OffscreenRenderer.swift in Sources */,
 				862090458FA93BDECD65C22C /* ScreenTextureProvider.swift in Sources */,
+				D17672E4557DB8314DF487E8 /* SplashScreenView.swift in Sources */,
 				BD4F03B81A2E25C9913C799F /* StoreBatchExportSheet.swift in Sources */,
 				5B0FCB117379AC8C34D99ACA /* StoreComposerView.swift in Sources */,
 				1602B0508CB5A3307F6FC07C /* StoreInspectorView.swift in Sources */,
