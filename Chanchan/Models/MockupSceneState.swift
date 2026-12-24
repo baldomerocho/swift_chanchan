@@ -1,5 +1,13 @@
 import SwiftUI
 import Observation
+import simd
+
+enum ViewportDragTool: String, CaseIterable, Identifiable, Sendable {
+    case orbit
+    case pan
+
+    var id: String { rawValue }
+}
 
 @Observable
 @MainActor
@@ -10,6 +18,7 @@ final class MockupSceneState {
 
     var cameraPose: CameraPose = CameraPreset.heroLeft.pose
     var selectedPreset: CameraPreset? = .heroLeft
+    var viewportTool: ViewportDragTool = .orbit
 
     var lightingPreset: StudioLightingPreset = .studioSoft
     var lightIntensity: Float = 1.0
@@ -126,6 +135,24 @@ final class MockupSceneState {
     func zoom(delta: Float) {
         selectedPreset = nil
         cameraPose.distance = max(0.18, min(0.85, cameraPose.distance * delta))
+    }
+
+    /// Screen-space camera panning aligned to the current 3D view orientation (updates X, Y, Z seamlessly).
+    func pan(deltaX: Float, deltaY: Float) {
+        selectedPreset = nil
+        let (right, up, _) = cameraPose.cameraBasis()
+        let speed = max(0.00025, cameraPose.distance * 0.00145)
+        let worldDelta = -right * (deltaX * speed) - up * (deltaY * speed)
+        cameraPose.panX = max(-0.35, min(0.35, cameraPose.panX + worldDelta.x))
+        cameraPose.panY = max(-0.35, min(0.35, cameraPose.panY + worldDelta.y))
+        cameraPose.panZ = max(-0.35, min(0.35, cameraPose.panZ + worldDelta.z))
+    }
+
+    func resetPan() {
+        selectedPreset = nil
+        cameraPose.panX = 0
+        cameraPose.panY = 0
+        cameraPose.panZ = 0
     }
 
     func updateLighting(preset: StudioLightingPreset) {

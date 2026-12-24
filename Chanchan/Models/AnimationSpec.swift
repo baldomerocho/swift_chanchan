@@ -310,7 +310,8 @@ struct MockupAnimationConfig: Equatable, Codable, Sendable {
             distance: max(0.18, min(1.2, lerp(k0.pose.distance, k1.pose.distance))),
             fov: max(14, min(75, lerp(k0.pose.fov, k1.pose.fov))),
             panX: lerp(k0.pose.panX, k1.pose.panX),
-            panY: lerp(k0.pose.panY, k1.pose.panY)
+            panY: lerp(k0.pose.panY, k1.pose.panY),
+            panZ: lerp(k0.pose.panZ, k1.pose.panZ)
         )
     }
 

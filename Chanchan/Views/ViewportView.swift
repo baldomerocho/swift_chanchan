@@ -241,12 +241,17 @@ struct ViewportView: View {
             .padding(.bottom, state.showAnimationTimeline ? 126 : 74)
             .padding(.horizontal, 28)
 
-            // Native AppKit overlay for reliable Finder Drag & Drop, Orbit, Scroll Zoom, and Pinch
+            // Native AppKit overlay for reliable Finder Drag & Drop, Orbit, Pan, Scroll Zoom, and Pinch
             ViewportInteractionOverlay(
                 isDropTargeted: $isDropTargeted,
+                isPanToolActive: state.viewportTool == .pan,
                 onOrbit: { dx, dy in
                     state.isPlayingAnimation = false
                     state.orbit(deltaX: dx, deltaY: dy)
+                },
+                onPan: { dx, dy in
+                    state.isPlayingAnimation = false
+                    state.pan(deltaX: dx, deltaY: dy)
                 },
                 onZoom: { factor in
                     state.isPlayingAnimation = false
@@ -305,7 +310,7 @@ struct ViewportView: View {
 
                     Spacer()
 
-                    Text("Arrastra para rotar · Scroll para zoom · Suelta PNG/JPG aquí")
+                    Text("Arrastra: rotar · ⇧/Clic der.: mover · Scroll: zoom · Suelta PNG/MP4")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 10)
@@ -533,6 +538,32 @@ struct ViewportView: View {
             }
             .buttonStyle(.plain)
             .help("Alejar")
+
+            Divider()
+                .frame(height: 16)
+                .padding(.horizontal, 2)
+
+            Button {
+                state.viewportTool = .orbit
+            } label: {
+                Image(systemName: "rotate.3d")
+                    .font(.caption.weight(.semibold))
+                    .padding(6)
+                    .background(state.viewportTool == .orbit ? Color.accentColor.opacity(0.28) : Color.clear, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Modo Rotar (arrastrar para orbitar)")
+
+            Button {
+                state.viewportTool = .pan
+            } label: {
+                Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+                    .font(.caption.weight(.semibold))
+                    .padding(6)
+                    .background(state.viewportTool == .pan ? Color.accentColor.opacity(0.28) : Color.clear, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Modo Mover / Paneo (o mantén ⇧ / clic derecho)")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -623,7 +654,9 @@ private struct VideoOverlayCanvasView: NSViewRepresentable {
 /// Eliminates RealityView swallowing Finder file drops and provides silky orbit/zoom/pinch controls.
 private struct ViewportInteractionOverlay: NSViewRepresentable {
     @Binding var isDropTargeted: Bool
+    let isPanToolActive: Bool
     let onOrbit: (Float, Float) -> Void
+    let onPan: (Float, Float) -> Void
     let onZoom: (Float) -> Void
     let onDoubleClick: () -> Void
     let onDropURL: (URL) -> Void
@@ -645,7 +678,9 @@ private struct ViewportInteractionOverlay: NSViewRepresentable {
                 isDropTargeted = targeted
             }
         }
+        view.isPanToolActive = isPanToolActive
         view.onOrbit = onOrbit
+        view.onPan = onPan
         view.onZoom = onZoom
         view.onDoubleClick = onDoubleClick
         view.onDropURL = onDropURL
@@ -654,7 +689,9 @@ private struct ViewportInteractionOverlay: NSViewRepresentable {
 
     final class InteractionNSView: NSView {
         var onDropTargetedChanged: ((Bool) -> Void)?
+        var isPanToolActive: Bool = false
         var onOrbit: ((Float, Float) -> Void)?
+        var onPan: ((Float, Float) -> Void)?
         var onZoom: ((Float) -> Void)?
         var onDoubleClick: (() -> Void)?
         var onDropURL: ((URL) -> Void)?
@@ -679,6 +716,7 @@ private struct ViewportInteractionOverlay: NSViewRepresentable {
         }
 
         override var isOpaque: Bool { false }
+        override func menu(for event: NSEvent) -> NSMenu? { nil }
 
         // MARK: - Mouse / Trackpad Camera Controls
 
@@ -695,14 +733,50 @@ private struct ViewportInteractionOverlay: NSViewRepresentable {
             let current = convert(event.locationInWindow, from: nil)
             if let last = lastDragPoint {
                 let dx = Float(current.x - last.x)
-                // Flip dy because AppKit Y grows upward while intuitive drag-down tilts up
-                let dy = Float(-(current.y - last.y))
-                onOrbit?(dx, dy)
+                let dyAppKit = Float(current.y - last.y)
+                if isPanToolActive || event.modifierFlags.contains(.shift) || event.modifierFlags.contains(.option) {
+                    onPan?(dx, dyAppKit)
+                } else {
+                    // Flip dy because AppKit Y grows upward while intuitive drag-down tilts up
+                    onOrbit?(dx, -dyAppKit)
+                }
             }
             lastDragPoint = current
         }
 
         override func mouseUp(with event: NSEvent) {
+            lastDragPoint = nil
+        }
+
+        override func rightMouseDown(with event: NSEvent) {
+            lastDragPoint = convert(event.locationInWindow, from: nil)
+        }
+
+        override func rightMouseDragged(with event: NSEvent) {
+            let current = convert(event.locationInWindow, from: nil)
+            if let last = lastDragPoint {
+                onPan?(Float(current.x - last.x), Float(current.y - last.y))
+            }
+            lastDragPoint = current
+        }
+
+        override func rightMouseUp(with event: NSEvent) {
+            lastDragPoint = nil
+        }
+
+        override func otherMouseDown(with event: NSEvent) {
+            lastDragPoint = convert(event.locationInWindow, from: nil)
+        }
+
+        override func otherMouseDragged(with event: NSEvent) {
+            let current = convert(event.locationInWindow, from: nil)
+            if let last = lastDragPoint {
+                onPan?(Float(current.x - last.x), Float(current.y - last.y))
+            }
+            lastDragPoint = current
+        }
+
+        override func otherMouseUp(with event: NSEvent) {
             lastDragPoint = nil
         }
 

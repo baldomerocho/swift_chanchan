@@ -12,11 +12,44 @@ struct CameraPose: Equatable, Codable, Sendable {
     var distance: Float
     /// Vertical field of view in degrees.
     var fov: Float
-    /// Slight pan offset in meters.
+    /// 3D pan offset in meters (X/Y/Z).
     var panX: Float = 0
     var panY: Float = 0
+    var panZ: Float = 0
 
-    /// Computes camera world position and orientation looking at the origin.
+    init(
+        yaw: Float,
+        pitch: Float,
+        roll: Float,
+        distance: Float,
+        fov: Float,
+        panX: Float = 0,
+        panY: Float = 0,
+        panZ: Float = 0
+    ) {
+        self.yaw = yaw
+        self.pitch = pitch
+        self.roll = roll
+        self.distance = distance
+        self.fov = fov
+        self.panX = panX
+        self.panY = panY
+        self.panZ = panZ
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.yaw = try c.decode(Float.self, forKey: .yaw)
+        self.pitch = try c.decode(Float.self, forKey: .pitch)
+        self.roll = try c.decode(Float.self, forKey: .roll)
+        self.distance = try c.decode(Float.self, forKey: .distance)
+        self.fov = try c.decode(Float.self, forKey: .fov)
+        self.panX = try c.decodeIfPresent(Float.self, forKey: .panX) ?? 0
+        self.panY = try c.decodeIfPresent(Float.self, forKey: .panY) ?? 0
+        self.panZ = try c.decodeIfPresent(Float.self, forKey: .panZ) ?? 0
+    }
+
+    /// Computes camera world position and orientation looking at the panned target.
     func cameraTransform() -> (position: SIMD3<Float>, target: SIMD3<Float>) {
         let yawRad = yaw * .pi / 180.0
         let pitchRad = pitch * .pi / 180.0
@@ -25,9 +58,25 @@ struct CameraPose: Equatable, Codable, Sendable {
         let y = distance * sin(pitchRad)
         let z = distance * cos(pitchRad) * cos(yawRad)
 
-        let target = SIMD3<Float>(panX, panY, 0)
-        let position = SIMD3<Float>(x + panX, y + panY, z)
+        let target = SIMD3<Float>(panX, panY, panZ)
+        let position = SIMD3<Float>(x + panX, y + panY, z + panZ)
         return (position, target)
+    }
+
+    /// Orthonormal camera basis vectors in world space for accurate screen-space panning at any orbit angle.
+    func cameraBasis() -> (right: SIMD3<Float>, up: SIMD3<Float>, forward: SIMD3<Float>) {
+        let yawRad = yaw * .pi / 180.0
+        let pitchRad = pitch * .pi / 180.0
+        let offset = SIMD3<Float>(
+            cos(pitchRad) * sin(yawRad),
+            sin(pitchRad),
+            cos(pitchRad) * cos(yawRad)
+        )
+        let forward = simd_normalize(-offset)
+        let worldUp = abs(forward.y) > 0.98 ? SIMD3<Float>(0, 0, 1) : SIMD3<Float>(0, 1, 0)
+        let right = simd_normalize(simd_cross(forward, worldUp))
+        let up = simd_normalize(simd_cross(right, forward))
+        return (right, up, forward)
     }
 
     var deviceRollQuaternion: simd_quatf {

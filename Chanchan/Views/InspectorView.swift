@@ -297,6 +297,51 @@ struct InspectorView: View {
                 range: 18...60,
                 format: "%.0f°"
             )
+
+            Divider()
+                .padding(.vertical, 2)
+
+            HStack {
+                Text("Paneo (Posición X / Y / Z)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Centrar") {
+                    state.resetPan()
+                }
+                .font(.caption2)
+                .buttonStyle(.link)
+            }
+
+            sliderRow(
+                label: "Paneo X",
+                value: Binding(
+                    get: { state.cameraPose.panX },
+                    set: { state.selectedPreset = nil; state.cameraPose.panX = $0 }
+                ),
+                range: -0.30...0.30,
+                format: "%.3fm"
+            )
+
+            sliderRow(
+                label: "Paneo Y",
+                value: Binding(
+                    get: { state.cameraPose.panY },
+                    set: { state.selectedPreset = nil; state.cameraPose.panY = $0 }
+                ),
+                range: -0.30...0.30,
+                format: "%.3fm"
+            )
+
+            sliderRow(
+                label: "Paneo Z",
+                value: Binding(
+                    get: { state.cameraPose.panZ },
+                    set: { state.selectedPreset = nil; state.cameraPose.panZ = $0 }
+                ),
+                range: -0.30...0.30,
+                format: "%.3fm"
+            )
         }
     }
 

@@ -504,8 +504,9 @@ final class ChanchanToolEngine {
         if let roll = floatArg(args, "roll") { scene.cameraPose.roll = roll }
         if let distance = floatArg(args, "distance") { scene.cameraPose.distance = max(0.18, min(1.2, distance)) }
         if let fov = floatArg(args, "fov") { scene.cameraPose.fov = max(14, min(75, fov)) }
-        if let panX = floatArg(args, "panX") { scene.cameraPose.panX = panX }
-        if let panY = floatArg(args, "panY") { scene.cameraPose.panY = panY }
+        if let panX = floatArg(args, "panX") { scene.cameraPose.panX = max(-0.35, min(0.35, panX)) }
+        if let panY = floatArg(args, "panY") { scene.cameraPose.panY = max(-0.35, min(0.35, panY)) }
+        if let panZ = floatArg(args, "panZ") { scene.cameraPose.panZ = max(-0.35, min(0.35, panZ)) }
 
         if let lightingStr = stringArg(args, "lightingPreset"), let lp = StudioLightingPreset(rawValue: lightingStr) {
             scene.updateLighting(preset: lp)
@@ -1023,7 +1024,8 @@ final class ChanchanToolEngine {
             "distance": p.distance,
             "fov": p.fov,
             "panX": p.panX,
-            "panY": p.panY
+            "panY": p.panY,
+            "panZ": p.panZ
         ]
     }
 
@@ -1034,8 +1036,9 @@ final class ChanchanToolEngine {
         if let v = floatArg(dict, "roll") { pose.roll = v }
         if let v = floatArg(dict, "distance") { pose.distance = max(0.18, min(1.2, v)) }
         if let v = floatArg(dict, "fov") { pose.fov = max(14, min(75, v)) }
-        if let v = floatArg(dict, "panX") { pose.panX = v }
-        if let v = floatArg(dict, "panY") { pose.panY = v }
+        if let v = floatArg(dict, "panX") { pose.panX = max(-0.35, min(0.35, v)) }
+        if let v = floatArg(dict, "panY") { pose.panY = max(-0.35, min(0.35, v)) }
+        if let v = floatArg(dict, "panZ") { pose.panZ = max(-0.35, min(0.35, v)) }
         return pose
     }
 

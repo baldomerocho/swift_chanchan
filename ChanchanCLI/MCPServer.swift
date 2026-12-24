@@ -177,7 +177,7 @@ final class ChanchanMCPServer {
         let overlayAnimations = VideoOverlayAnimation.allCases.map(\.rawValue)
         let keyframeArraySchema: [String: Any] = [
             "type": "array",
-            "description": "Secuencia multi-keyframe (2 o más puntos). Cada objeto acepta: time (0–1), label, yaw, pitch, roll, distance, fov, panX, panY.",
+            "description": "Secuencia multi-keyframe (2 o más puntos). Cada objeto acepta: time (0–1), label, yaw, pitch, roll, distance, fov, panX, panY, panZ.",
             "items": [
                 "type": "object",
                 "properties": [
@@ -189,7 +189,8 @@ final class ChanchanMCPServer {
                     "distance": prop("number", "Distancia en metros."),
                     "fov": prop("number", "FOV en grados."),
                     "panX": prop("number", "Desplazamiento X en metros."),
-                    "panY": prop("number", "Desplazamiento Y en metros.")
+                    "panY": prop("number", "Desplazamiento Y en metros."),
+                    "panZ": prop("number", "Desplazamiento Z en metros.")
                 ]
             ]
         ]
@@ -213,7 +214,7 @@ final class ChanchanMCPServer {
         ]
         let poseObjectSchema: [String: Any] = [
             "type": "object",
-            "description": "Pose de cámara 3D con propiedades opcionales: yaw, pitch, roll, distance, fov, panX, panY.",
+            "description": "Pose de cámara 3D con propiedades opcionales: yaw, pitch, roll, distance, fov, panX, panY, panZ.",
             "properties": [
                 "yaw": prop("number", "Rotación horizontal en grados."),
                 "pitch": prop("number", "Elevación vertical en grados (-85 a 85)."),
@@ -221,7 +222,8 @@ final class ChanchanMCPServer {
                 "distance": prop("number", "Distancia en metros (0.18 a 1.2)."),
                 "fov": prop("number", "Campo de visión en grados (14 a 75)."),
                 "panX": prop("number", "Desplazamiento horizontal en metros."),
-                "panY": prop("number", "Desplazamiento vertical en metros.")
+                "panY": prop("number", "Desplazamiento vertical en metros."),
+                "panZ": prop("number", "Desplazamiento en profundidad Z en metros.")
             ]
         ]
 
@@ -285,6 +287,7 @@ final class ChanchanMCPServer {
                     "fov": prop("number", "Campo de visión vertical en grados (14 a 75)."),
                     "panX": prop("number", "Desplazamiento horizontal de cámara en metros."),
                     "panY": prop("number", "Desplazamiento vertical de cámara en metros."),
+                    "panZ": prop("number", "Desplazamiento en profundidad Z de cámara en metros."),
                     "lightingPreset": enumProp(lightingPresets, "Escenario de difusores HDRI."),
                     "environmentRotation": prop("number", "Ángulo de rotación de los reflejos HDRI en grados (0 a 360)."),
                     "lightIntensity": prop("number", "Multiplicador de intensidad de luz (0.2 a 2.5)."),
@@ -325,6 +328,7 @@ final class ChanchanMCPServer {
                     "fov": prop("number", "FOV en grados."),
                     "panX": prop("number", "Pan X en metros."),
                     "panY": prop("number", "Pan Y en metros."),
+                    "panZ": prop("number", "Pan Z en metros."),
                     "lightingPreset": enumProp(lightingPresets, "Preset de difusores HDRI."),
                     "environmentRotation": prop("number", "Ángulo de rotación de los reflejos HDRI en grados (0 a 360)."),
                     "lightIntensity": prop("number", "Intensidad de luz."),
