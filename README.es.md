@@ -96,3 +96,7 @@ open .build/DerivedData/Build/Products/Release/Chanchan.app
 ```
 
 Consulta el historial de fases y estado completo en [ROADMAP.md](ROADMAP.md).
+
+## Licencia
+
+Distribuido bajo la licencia [GNU General Public License v3.0 (GPL-3.0)](LICENSE).

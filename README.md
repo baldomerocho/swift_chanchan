@@ -96,3 +96,7 @@ open .build/DerivedData/Build/Products/Release/Chanchan.app
 ```
 
 See [ROADMAP.md](ROADMAP.md) for the complete development history.
+
+## License
+
+Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
