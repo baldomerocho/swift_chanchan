@@ -132,6 +132,22 @@ final class ViewportSceneController {
 
         if needsGeometry || needsMaterial {
             let screenMat = await makeActiveScreenMaterial(state: state)
+            let secondaryTex: TextureResource?
+            if state.sceneComposition != .single, let secCG = state.secondaryScreenImage {
+                secondaryTex = try? await ScreenTextureProvider.makeTextureResource(
+                    from: secCG,
+                    for: state.secondaryDevice,
+                    contentMode: state.screenContentMode,
+                    glassSheenStrength: 0
+                )
+            } else {
+                secondaryTex = nil
+            }
+            let secondaryScreenMat = DeviceMeshBuilder.makeScreenMaterial(
+                texture: secondaryTex,
+                glassReflection: state.glassReflectionEnabled,
+                reflectionStrength: state.glassReflectionStrength
+            )
 
             if needsGeometry {
                 appliedGeometryRevision = state.geometryRevision
@@ -139,19 +155,16 @@ final class ViewportSceneController {
                 deviceContainer.children.removeAll()
 
                 do {
-                    let entity: Entity
-                    if let usdzURL = state.customUSDZURL {
-                        entity = try await DeviceMeshBuilder.loadCustomUSDZ(
-                            from: usdzURL,
-                            screenMaterial: screenMat
-                        )
-                    } else {
-                        entity = try DeviceMeshBuilder.buildProceduralDevice(
-                            spec: state.selectedDevice,
-                            finish: state.selectedFinish,
-                            screenMaterial: screenMat
-                        )
-                    }
+                    let entity = try await DeviceMeshBuilder.buildSceneComposition(
+                        composition: state.sceneComposition,
+                        primarySpec: state.selectedDevice,
+                        primaryFinish: state.selectedFinish,
+                        primaryScreenMaterial: screenMat,
+                        primaryCustomUSDZ: state.customUSDZURL,
+                        secondarySpec: state.secondaryDevice,
+                        secondaryFinish: state.secondaryFinish,
+                        secondaryScreenMaterial: secondaryScreenMat
+                    )
                     deviceContainer.addChild(entity)
                     if let iblEntity = activeIBLEntity {
                         StudioLightingBuilder.bindIBLReceiver(on: deviceContainer, lightEntity: iblEntity)
@@ -163,10 +176,21 @@ final class ViewportSceneController {
                 rebuildShadow(state: state)
             } else if needsMaterial {
                 appliedMaterialRevision = state.materialRevision
-                if let deviceRoot = deviceContainer.children.first {
-                    DeviceMeshBuilder.updateScreenMaterial(in: deviceRoot, material: screenMat)
-                    if !state.isUsingCustomUSDZ {
-                        DeviceMeshBuilder.updateFinishMaterials(in: deviceRoot, finish: state.selectedFinish)
+                if let rootEntity = deviceContainer.children.first {
+                    if let primaryNode = rootEntity.findEntity(named: DeviceMeshBuilder.primaryNodeName) {
+                        DeviceMeshBuilder.updateScreenMaterial(in: primaryNode, material: screenMat)
+                        if !state.isUsingCustomUSDZ {
+                            DeviceMeshBuilder.updateFinishMaterials(in: primaryNode, finish: state.selectedFinish)
+                        }
+                    } else {
+                        DeviceMeshBuilder.updateScreenMaterial(in: rootEntity, material: screenMat)
+                        if !state.isUsingCustomUSDZ {
+                            DeviceMeshBuilder.updateFinishMaterials(in: rootEntity, finish: state.selectedFinish)
+                        }
+                    }
+                    if let secondaryNode = rootEntity.findEntity(named: DeviceMeshBuilder.secondaryNodeName) {
+                        DeviceMeshBuilder.updateScreenMaterial(in: secondaryNode, material: secondaryScreenMat)
+                        DeviceMeshBuilder.updateFinishMaterials(in: secondaryNode, finish: state.secondaryFinish)
                     }
                 }
             }
@@ -184,6 +208,7 @@ final class ViewportSceneController {
         guard state.showShadow else { return }
         let shadow = StudioLightingBuilder.buildContactShadow(
             for: state.selectedDevice,
+            composition: state.sceneComposition,
             shadowTexture: cachedShadowTexture
         )
         shadowContainer.addChild(shadow)
@@ -292,12 +317,22 @@ struct ViewportView: View {
 
             // Floating HUD overlays (top info + bottom camera preset bar)
             VStack {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     Label("\(state.exportPreset.title) · \(state.exportPreset.subtitle)", systemImage: "aspectratio")
                         .font(.caption.weight(.medium))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
                         .background(.ultraThinMaterial, in: Capsule())
+
+                    if state.sceneComposition != .single {
+                        Label(state.sceneComposition.title, systemImage: state.sceneComposition.symbolName)
+                            .font(.caption.weight(.medium))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(.ultraThinMaterial, in: Capsule())
+                    }
+
+                    Spacer()
 
                     if let message = state.statusMessage {
                         Label(message, systemImage: "checkmark.circle.fill")
@@ -307,15 +342,6 @@ struct ViewportView: View {
                             .padding(.vertical, 6)
                             .background(.ultraThinMaterial, in: Capsule())
                     }
-
-                    Spacer()
-
-                    Text("Arrastra: rotar · ⇧/Clic der.: mover · Scroll: zoom · Suelta PNG/MP4")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(.ultraThinMaterial, in: Capsule())
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 12)

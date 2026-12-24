@@ -19,6 +19,33 @@ enum DevicePlatform: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
+enum SceneCompositionPreset: String, CaseIterable, Identifiable, Codable, Sendable {
+    case single
+    case macAndIPhone
+    case ipadAndIPhone
+    case iosAndAndroid
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .single: return "Individual"
+        case .macAndIPhone: return "Mac + iPhone"
+        case .ipadAndIPhone: return "iPad + iPhone"
+        case .iosAndAndroid: return "iOS + Android"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .single: return "iphone"
+        case .macAndIPhone: return "laptopcomputer.and.iphone"
+        case .ipadAndIPhone: return "ipad.and.iphone"
+        case .iosAndAndroid: return "iphone.gen3.radiowaves.left.and.right"
+        }
+    }
+}
+
 enum DeviceFormFactor: String, Codable, Sendable {
     case phone
     case tablet
@@ -258,10 +285,10 @@ struct DeviceSpec: Identifiable, Hashable, Sendable {
         formFactor: .laptop,
         width: 0.1850,
         height: 0.1260,
-        depth: 0.0036,
-        cornerRadius: 0.0062,
-        bezel: 0.0042,
-        screenCornerRadius: 0.0036,
+        depth: 0.0019,
+        cornerRadius: 0.0056,
+        bezel: 0.0034,
+        screenCornerRadius: 0.0028,
         screenPixelWidth: 3456,
         screenPixelHeight: 2234,
         cutout: .macNotch,

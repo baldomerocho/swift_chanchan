@@ -42,6 +42,10 @@ final class OffscreenRenderer {
         let showShadow: Bool
         var clayColor: RGBAColor? = nil
         var environmentRotation: Float = 0
+        var composition: SceneCompositionPreset = .single
+        var secondaryDeviceSpec: DeviceSpec = .iphone16Pro
+        var secondaryFinish: DeviceFinish = .naturalTitanium
+        var secondaryScreenImage: CGImage? = nil
     }
 
     func renderImage(
@@ -62,7 +66,11 @@ final class OffscreenRenderer {
             lightingPreset: state.lightingPreset,
             lightIntensity: state.lightIntensity,
             showShadow: state.showShadow,
-            environmentRotation: state.environmentRotation
+            environmentRotation: state.environmentRotation,
+            composition: state.sceneComposition,
+            secondaryDeviceSpec: state.secondaryDevice,
+            secondaryFinish: state.secondaryFinish,
+            secondaryScreenImage: state.secondaryScreenImage
         )
         let rendered3D = try await renderTransparentDevice(params: params, width: width, height: height)
         let baseImage: CGImage
@@ -110,21 +118,35 @@ final class OffscreenRenderer {
             reflectionStrength: params.glassReflectionStrength
         )
 
-        let deviceContainer = Entity()
-        let deviceEntity: Entity
-        if let customURL = params.customUSDZURL {
-            deviceEntity = try await DeviceMeshBuilder.loadCustomUSDZ(
-                from: customURL,
-                screenMaterial: screenMaterial
+        let secondaryTex: TextureResource?
+        if params.composition != .single, let secCG = params.secondaryScreenImage {
+            secondaryTex = try await ScreenTextureProvider.makeTextureResource(
+                from: secCG,
+                for: params.secondaryDeviceSpec,
+                contentMode: params.screenContentMode,
+                glassSheenStrength: 0
             )
         } else {
-            deviceEntity = try DeviceMeshBuilder.buildProceduralDevice(
-                spec: params.deviceSpec,
-                finish: params.finish,
-                screenMaterial: screenMaterial,
-                clayColor: params.clayColor
-            )
+            secondaryTex = nil
         }
+        let secondaryScreenMaterial = DeviceMeshBuilder.makeScreenMaterial(
+            texture: secondaryTex,
+            glassReflection: params.glassReflectionEnabled,
+            reflectionStrength: params.glassReflectionStrength
+        )
+
+        let deviceContainer = Entity()
+        let deviceEntity = try await DeviceMeshBuilder.buildSceneComposition(
+            composition: params.composition,
+            primarySpec: params.deviceSpec,
+            primaryFinish: params.finish,
+            primaryScreenMaterial: screenMaterial,
+            primaryCustomUSDZ: params.customUSDZURL,
+            secondarySpec: params.secondaryDeviceSpec,
+            secondaryFinish: params.secondaryFinish,
+            secondaryScreenMaterial: secondaryScreenMaterial,
+            clayColor: params.clayColor
+        )
         deviceContainer.addChild(deviceEntity)
         deviceContainer.orientation = params.cameraPose.deviceRollQuaternion
         root.addChild(deviceContainer)
@@ -133,6 +155,7 @@ final class OffscreenRenderer {
             let shadowTex = try? await ScreenTextureProvider.makeContactShadowTexture()
             let shadow = StudioLightingBuilder.buildContactShadow(
                 for: params.deviceSpec,
+                composition: params.composition,
                 shadowTexture: shadowTex
             )
             root.addChild(shadow)

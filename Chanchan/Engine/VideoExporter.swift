@@ -45,6 +45,10 @@ final class VideoExporter {
         let lightIntensity: Float
         var environmentRotation: Float = 0
         let showShadow: Bool
+        var composition: SceneCompositionPreset = .single
+        var secondaryDeviceSpec: DeviceSpec = .iphone16Pro
+        var secondaryFinish: DeviceFinish = .naturalTitanium
+        var secondaryScreenImage: CGImage? = nil
         let background: ViewportBackgroundStyle
         let animation: MockupAnimationConfig
         var textOverlay: VideoTextOverlayConfig? = nil
@@ -118,23 +122,44 @@ final class VideoExporter {
             reflectionStrength: request.glassReflectionStrength
         )
 
-        let deviceContainer = Entity()
-        let deviceEntity: Entity
-        if let usdz = request.customUSDZURL {
-            deviceEntity = try await DeviceMeshBuilder.loadCustomUSDZ(from: usdz, screenMaterial: screenMaterial)
-        } else {
-            deviceEntity = try DeviceMeshBuilder.buildProceduralDevice(
-                spec: request.deviceSpec,
-                finish: request.finish,
-                screenMaterial: screenMaterial
+        let secondaryTex: TextureResource?
+        if request.composition != .single, let secCG = request.secondaryScreenImage {
+            secondaryTex = try await ScreenTextureProvider.makeTextureResource(
+                from: secCG,
+                for: request.secondaryDeviceSpec,
+                contentMode: request.screenContentMode,
+                glassSheenStrength: 0
             )
+        } else {
+            secondaryTex = nil
         }
+        let secondaryScreenMaterial = DeviceMeshBuilder.makeScreenMaterial(
+            texture: secondaryTex,
+            glassReflection: request.glassReflectionEnabled,
+            reflectionStrength: request.glassReflectionStrength
+        )
+
+        let deviceContainer = Entity()
+        let deviceEntity = try await DeviceMeshBuilder.buildSceneComposition(
+            composition: request.composition,
+            primarySpec: request.deviceSpec,
+            primaryFinish: request.finish,
+            primaryScreenMaterial: screenMaterial,
+            primaryCustomUSDZ: request.customUSDZURL,
+            secondarySpec: request.secondaryDeviceSpec,
+            secondaryFinish: request.secondaryFinish,
+            secondaryScreenMaterial: secondaryScreenMaterial
+        )
         deviceContainer.addChild(deviceEntity)
         root.addChild(deviceContainer)
 
         if request.showShadow {
             let shadowTex = try? await ScreenTextureProvider.makeContactShadowTexture()
-            let shadow = StudioLightingBuilder.buildContactShadow(for: request.deviceSpec, shadowTexture: shadowTex)
+            let shadow = StudioLightingBuilder.buildContactShadow(
+                for: request.deviceSpec,
+                composition: request.composition,
+                shadowTexture: shadowTex
+            )
             root.addChild(shadow)
         }
 
@@ -265,7 +290,8 @@ final class VideoExporter {
                         glassReflection: request.glassReflectionEnabled,
                         reflectionStrength: request.glassReflectionStrength
                     )
-                    DeviceMeshBuilder.updateScreenMaterial(in: deviceContainer, material: frameScreenMat)
+                    let primaryTarget = deviceContainer.findEntity(named: DeviceMeshBuilder.primaryNodeName) ?? deviceContainer
+                    DeviceMeshBuilder.updateScreenMaterial(in: primaryTarget, material: frameScreenMat)
                 }
             }
 

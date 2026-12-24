@@ -262,9 +262,13 @@ final class ChanchanToolEngine {
             "projectPath": ctx.url.path,
             "workspaceMode": ctx.mode.rawValue,
             "mockup3D": [
+                "sceneComposition": ctx.scene.sceneComposition.rawValue,
                 "deviceId": ctx.scene.selectedDevice.id,
                 "finishId": ctx.scene.selectedFinish.id,
+                "secondaryDeviceId": ctx.scene.secondaryDevice.id,
+                "secondaryFinishId": ctx.scene.secondaryFinish.id,
                 "screenImageName": ctx.scene.screenImageName,
+                "secondaryScreenImageName": ctx.scene.secondaryScreenImageName,
                 "screenVideoPath": ctx.scene.screenVideoURL?.path as Any? ?? NSNull(),
                 "cameraPose": poseDict(ctx.scene.cameraPose),
                 "lightingPreset": ctx.scene.lightingPreset.rawValue,
@@ -319,8 +323,11 @@ final class ChanchanToolEngine {
         var res: [String: Any] = [
             "updated": true,
             "projectPath": ctx.url.path,
+            "sceneComposition": ctx.scene.sceneComposition.rawValue,
             "deviceId": ctx.scene.selectedDevice.id,
             "finishId": ctx.scene.selectedFinish.id,
+            "secondaryDeviceId": ctx.scene.secondaryDevice.id,
+            "secondaryFinishId": ctx.scene.secondaryFinish.id,
             "cameraPose": poseDict(ctx.scene.cameraPose),
             "lightingPreset": ctx.scene.lightingPreset.rawValue,
             "environmentRotation": ctx.scene.environmentRotation,
@@ -432,6 +439,10 @@ final class ChanchanToolEngine {
             lightIntensity: scene.lightIntensity,
             environmentRotation: scene.environmentRotation,
             showShadow: scene.showShadow,
+            composition: scene.sceneComposition,
+            secondaryDeviceSpec: scene.secondaryDevice,
+            secondaryFinish: scene.secondaryFinish,
+            secondaryScreenImage: scene.secondaryScreenImage,
             background: background,
             animation: scene.animation,
             textOverlay: scene.textOverlay,
@@ -461,6 +472,13 @@ final class ChanchanToolEngine {
     }
 
     private func applyMockup3DArgs(_ args: [String: Any], to scene: MockupSceneState) async throws {
+        if let compStr = stringArg(args, "sceneComposition") {
+            guard let comp = SceneCompositionPreset(rawValue: compStr) else {
+                throw CLIToolError.invalidParameter("sceneComposition", "Opciones: \(SceneCompositionPreset.allCases.map(\.rawValue).joined(separator: ", "))")
+            }
+            scene.selectComposition(comp)
+        }
+
         if let deviceId = stringArg(args, "deviceId") {
             guard let spec = DeviceSpec.catalog.first(where: { $0.id == deviceId }) else {
                 throw CLIToolError.invalidParameter("deviceId", "Opciones: \(DeviceSpec.catalog.map(\.id).joined(separator: ", "))")
@@ -472,6 +490,25 @@ final class ChanchanToolEngine {
             if let finish = scene.selectedDevice.finishes.first(where: { $0.id == finishId }) {
                 scene.selectFinish(finish)
             }
+        }
+
+        if let secDeviceId = stringArg(args, "secondaryDeviceId") {
+            guard let spec = DeviceSpec.catalog.first(where: { $0.id == secDeviceId }) else {
+                throw CLIToolError.invalidParameter("secondaryDeviceId", "Opciones: \(DeviceSpec.catalog.map(\.id).joined(separator: ", "))")
+            }
+            scene.selectSecondaryDevice(spec)
+        }
+
+        if let secFinishId = stringArg(args, "secondaryFinishId") {
+            if let finish = scene.secondaryDevice.finishes.first(where: { $0.id == secFinishId }) {
+                scene.selectSecondaryFinish(finish)
+            }
+        }
+
+        if let secScreenPath = stringArg(args, "secondaryScreenImagePath"), !secScreenPath.isEmpty {
+            let url = URL(fileURLWithPath: expandPath(secScreenPath))
+            let cg = try ScreenTextureProvider.loadCGImage(from: url)
+            scene.setSecondaryScreenImage(cg, name: url.lastPathComponent)
         }
 
         if let usdzPath = stringArg(args, "customUSDZPath"), !usdzPath.isEmpty {

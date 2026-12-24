@@ -384,9 +384,10 @@ enum StudioLightingBuilder {
         return rig
     }
 
-    /// Creates a soft floating contact shadow plane underneath the device (works even on transparent PNG exports).
+    /// Creates a soft floating contact shadow plane underneath the device or multi-device composition.
     static func buildContactShadow(
         for device: DeviceSpec,
+        composition: SceneCompositionPreset = .single,
         shadowTexture: TextureResource?
     ) -> Entity {
         let shadowEntity = Entity()
@@ -402,22 +403,29 @@ enum StudioLightingBuilder {
         let planeDepth: Float
         let posY: Float
         let posZ: Float
-        switch device.formFactor {
-        case .laptop:
-            planeWidth = device.width * 1.38
-            planeDepth = 0.175
-            posY = -0.068
-            posZ = 0.010
-        case .tablet:
-            planeWidth = device.width * 1.45
-            planeDepth = device.width * 0.85
-            posY = -(device.height * 0.5 + 0.018)
-            posZ = 0
-        case .phone:
-            planeWidth = max(0.11, device.width * 1.85)
-            planeDepth = max(0.08, device.width * 1.15)
-            posY = -(device.height * 0.5 + 0.016)
-            posZ = 0
+        if composition != .single {
+            planeWidth = 0.28
+            planeDepth = 0.20
+            posY = -0.072
+            posZ = 0.014
+        } else {
+            switch device.formFactor {
+            case .laptop:
+                planeWidth = device.width * 1.38
+                planeDepth = 0.175
+                posY = -0.064
+                posZ = 0.014
+            case .tablet:
+                planeWidth = device.width * 1.45
+                planeDepth = device.width * 0.85
+                posY = -(device.height * 0.5 + 0.018)
+                posZ = 0
+            case .phone:
+                planeWidth = max(0.11, device.width * 1.85)
+                planeDepth = max(0.08, device.width * 1.15)
+                posY = -(device.height * 0.5 + 0.016)
+                posZ = 0
+            }
         }
 
         let mesh = MeshResource.generatePlane(width: planeWidth, depth: planeDepth)

@@ -56,6 +56,11 @@ struct ChanProjectManifest: Codable, Sendable {
         var screenVideoPath: String?
         var animation: MockupAnimationConfig?
         var textOverlay: VideoTextOverlayConfig?
+        var sceneComposition: SceneCompositionPreset?
+        var secondaryDeviceID: String?
+        var secondaryFinishID: String?
+        var secondaryScreenAssetFilename: String?
+        var secondaryScreenImageName: String?
     }
 
     struct StoreProjectDTO: Codable, Sendable {
@@ -161,6 +166,13 @@ enum ChanProjectIO {
             mockupScreenFile = nil
         }
 
+        let secondaryScreenFile: String?
+        if sceneState.secondaryScreenImageName != "Pantalla de ejemplo" {
+            secondaryScreenFile = try writeAsset(sceneState.secondaryScreenImage, filename: "mockup3d_secondary_screen.png")
+        } else {
+            secondaryScreenFile = nil
+        }
+
         let mockupDTO = ChanProjectManifest.Mockup3DDTO(
             deviceID: sceneState.selectedDevice.id,
             finishID: sceneState.selectedFinish.id,
@@ -179,7 +191,12 @@ enum ChanProjectIO {
             screenImageName: sceneState.screenImageName,
             screenVideoPath: sceneState.screenVideoURL?.path,
             animation: sceneState.animation,
-            textOverlay: sceneState.textOverlay
+            textOverlay: sceneState.textOverlay,
+            sceneComposition: sceneState.sceneComposition,
+            secondaryDeviceID: sceneState.secondaryDevice.id,
+            secondaryFinishID: sceneState.secondaryFinish.id,
+            secondaryScreenAssetFilename: secondaryScreenFile,
+            secondaryScreenImageName: sceneState.secondaryScreenImageName
         )
 
         // 2. Store slides + localized screen overrides
@@ -351,6 +368,13 @@ enum ChanProjectIO {
         }
         sceneState.animation = m.animation ?? AnimationMotionPreset.heroReveal.makeConfig()
         sceneState.textOverlay = m.textOverlay ?? VideoTextOverlayConfig()
+        sceneState.sceneComposition = m.sceneComposition ?? .single
+        let secDevice = m.secondaryDeviceID.flatMap { id in DeviceSpec.catalog.first(where: { $0.id == id }) } ?? .iphone16Pro
+        let secFinish = m.secondaryFinishID.flatMap { id in secDevice.finishes.first(where: { $0.id == id }) } ?? secDevice.finishes[0]
+        sceneState.secondaryDevice = secDevice
+        sceneState.secondaryFinish = secFinish
+        sceneState.secondaryScreenImageName = m.secondaryScreenImageName ?? "Pantalla de ejemplo"
+        sceneState.secondaryScreenImage = loadAsset(m.secondaryScreenAssetFilename) ?? ScreenTextureProvider.makeSampleScreenImage(for: secDevice)
         sceneState.isPlayingAnimation = false
         sceneState.animationProgress = 0.0
         sceneState.geometryRevision += 1

@@ -44,5 +44,21 @@
   - Botón `+ KF` / **Añadir Keyframe aquí**, chips navegables/eliminables y presets *Historia 3-Tiempos* (`showcaseStory`) y *Órbita y Zoom* (`orbitAndZoom`).
   - Persistido en `.chan` y expuesto en el servidor MCP (`v0.7.0`: `keyframes` y `textOverlay`).
 
-## Backlog de Pulido Visual
-- [ ] Refinar proporciones y esbeltez del modelo 3D de MacBook Pro 16" (hacer la base y bisagra más delgadas y estilizadas).
+## Fase 7 — Pulido MacBook Pro 16", Escenas Multi-Dispositivo e Inspector Simplificado
+- [x] **MacBook Pro 16" estilizado y delgado** *(completado)*
+  - Base (`0.0035m`) y tapa (`0.0019m`) esbeltas, cubierta de aluminio real visible con teclado negro mate empotrado, altavoces laterales punteados, trackpad Force Touch con borde hairline, 4 pies de goma, bisagra oculta y apertura de `105°`.
+- [x] **Escenas 3D Multi-Dispositivo** *(completado)*
+  - Presets `Individual`, `Mac + iPhone`, `iPad + iPhone` e `iOS + Android` con dispositivo, acabado y captura independientes en viewport, PNG, video MP4/ProRes, `.chan` y MCP (`v0.8.0`).
+- [x] **Rediseño del Inspector 3D en 4 pestañas limpias** *(completado)*
+  - Reorganizado en tarjetas aireadas con 4 pestañas (`Escena`, `Encuadre`, `Estudio`, `Video`), swatches visuales de fondo e iluminación HDRI, y secciones desplegables para ajuste fino de ejes y títulos en video.
+
+## Fase 8 — Editor de Línea de Tiempo (estilo NLE), Fondos Custom, GIF y Plantillas
+- [ ] **Línea de tiempo de video estilo editor clásico (NLE)** con regla de tiempo, cabezal arrastrable (playhead) y pistas visuales separadas (Cámara/Keyframes, Títulos en Video y Video de Pantalla).
+- [ ] **Fondos personalizados en 3D:** color sólido libre, degradado de 2 colores editable e imagen de fondo propia con desenfoque opcional.
+- [ ] **Exportación a GIF animado** (ideal para READMEs, Notion, X y Product Hunt).
+- [ ] **Pack de 4–5 plantillas oficiales para Tiendas** (*Editorial Suizo*, *Fintech Oscuro*, *Color Vivo Social*, *Panorámico Continuo*, *iPad / Mac Showcase*).
+
+## Fase 9 — Acabado de Producto y Release Público (`v1.0.0`)
+- [ ] Icono oficial (`AppIcon`), `Deshacer / Rehacer` (`⌘Z` / `⌘⇧Z`) y proyectos `.chan` recientes.
+- [ ] Script de empaquetado `.dmg` + `chanchan-cli` y primer GitHub Release (`v1.0.0`).
+- [ ] Capturas y GIFs promocionales generados con la propia Chanchan en el README.

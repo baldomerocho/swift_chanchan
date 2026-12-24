@@ -190,6 +190,12 @@ struct ContentView: View {
                 openScreenFilePicker()
             }
         }
+        .onChange(of: sceneState.requestOpenSecondaryScreenPicker) { _, shouldOpen in
+            if shouldOpen {
+                sceneState.requestOpenSecondaryScreenPicker = false
+                openSecondaryScreenFilePicker()
+            }
+        }
         .onChange(of: sceneState.requestOpenUSDZPicker) { _, shouldOpen in
             if shouldOpen {
                 sceneState.requestOpenUSDZPicker = false
@@ -263,6 +269,20 @@ struct ContentView: View {
             } catch {
                 sceneState.statusMessage = error.localizedDescription
                 storeProject.statusMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func openSecondaryScreenFilePicker() {
+        let panel = NSOpenPanel()
+        panel.title = "Seleccionar captura para dispositivo secundario"
+        panel.allowedContentTypes = [.png, .jpeg, .heic, .webP, .tiff]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+
+        if panel.runModal() == .OK, let url = panel.url {
+            if let image = try? ScreenTextureProvider.loadCGImage(from: url) {
+                sceneState.setSecondaryScreenImage(image, name: url.lastPathComponent)
             }
         }
     }

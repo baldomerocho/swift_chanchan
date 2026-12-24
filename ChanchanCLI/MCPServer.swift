@@ -71,7 +71,7 @@ final class ChanchanMCPServer {
                     ],
                     "serverInfo": [
                         "name": "chanchan-mcp",
-                        "version": "0.7.0"
+                        "version": "0.8.0"
                     ]
                 ]
             ]
@@ -173,6 +173,7 @@ final class ChanchanMCPServer {
         let animationCurves = AnimationEasingCurve.allCases.map(\.rawValue)
         let videoCodecs = VideoExportCodec.allCases.map(\.rawValue)
         let videoResolutions = VideoExportResolution.allCases.map(\.rawValue)
+        let compositions = SceneCompositionPreset.allCases.map(\.rawValue)
         let overlayPositions = VideoOverlayPosition.allCases.map(\.rawValue)
         let overlayAnimations = VideoOverlayAnimation.allCases.map(\.rawValue)
         let keyframeArraySchema: [String: Any] = [
@@ -273,8 +274,12 @@ final class ChanchanMCPServer {
                 description: "Configura el Mockup 3D de un proyecto .chan: modelo de dispositivo, acabado, rotación 3D de cámara y objeto en todos los ejes (yaw, pitch, roll, distance, fov, panX, panY), iluminación, reflejo, fondo y captura de pantalla asignada.",
                 properties: [
                     "projectPath": prop("string", "Ruta al proyecto .chan."),
-                    "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D."),
-                    "finishId": prop("string", "ID del acabado metálico del dispositivo."),
+                    "sceneComposition": enumProp(compositions, "Composición de escena 3D (single, macAndIPhone, ipadAndIPhone, iosAndAndroid)."),
+                    "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D principal."),
+                    "finishId": prop("string", "ID del acabado metálico del dispositivo principal."),
+                    "secondaryDeviceId": enumProp(deviceIds, "Modelo del dispositivo secundario en escenas multi-dispositivo."),
+                    "secondaryFinishId": prop("string", "Acabado del dispositivo secundario."),
+                    "secondaryScreenImagePath": prop("string", "Captura de pantalla para el dispositivo secundario."),
                     "customUSDZPath": prop("string", "Ruta opcional a un modelo .usdz externo."),
                     "screenImagePath": prop("string", "Ruta a la imagen PNG/JPG/HEIC que se asignará a la pantalla del dispositivo."),
                     "screenVideoPath": prop("string", "Ruta opcional a un video MP4/MOV/M4V para reproducir en la pantalla del dispositivo."),
@@ -318,8 +323,12 @@ final class ChanchanMCPServer {
                     "screenImagePath": prop("string", "Captura de pantalla a inyectar en el dispositivo."),
                     "screenVideoPath": prop("string", "Video MP4/MOV opcional para extraer un fotograma en pantalla."),
                     "videoTime": prop("number", "Segundo del video a renderizar (por defecto 0.0)."),
+                    "sceneComposition": enumProp(compositions, "Composición de escena 3D (single, macAndIPhone, ipadAndIPhone, iosAndAndroid)."),
                     "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D."),
                     "finishId": prop("string", "ID del acabado del dispositivo."),
+                    "secondaryDeviceId": enumProp(deviceIds, "Modelo secundario (escenas multi-dispositivo)."),
+                    "secondaryFinishId": prop("string", "Acabado secundario."),
+                    "secondaryScreenImagePath": prop("string", "Captura de pantalla para el dispositivo secundario."),
                     "cameraPreset": enumProp(cameraPresets, "Preset de cámara."),
                     "yaw": prop("number", "Rotación eje Y / órbita horizontal en grados."),
                     "pitch": prop("number", "Rotación eje X / elevación en grados."),
@@ -353,8 +362,12 @@ final class ChanchanMCPServer {
                     "projectPath": prop("string", "Ruta opcional a un proyecto .chan base."),
                     "screenImagePath": prop("string", "Captura de pantalla PNG/JPG/HEIC a mostrar en el dispositivo."),
                     "screenVideoPath": prop("string", "Video MP4/MOV/M4V opcional sincronizado fotograma a fotograma en la pantalla del dispositivo."),
+                    "sceneComposition": enumProp(compositions, "Composición de escena 3D (single, macAndIPhone, ipadAndIPhone, iosAndAndroid)."),
                     "deviceId": enumProp(deviceIds, "Modelo de dispositivo 3D."),
                     "finishId": prop("string", "ID del acabado del dispositivo."),
+                    "secondaryDeviceId": enumProp(deviceIds, "Modelo secundario (escenas multi-dispositivo)."),
+                    "secondaryFinishId": prop("string", "Acabado secundario."),
+                    "secondaryScreenImagePath": prop("string", "Captura de pantalla para el dispositivo secundario."),
                     "animationPreset": enumProp(animationPresets, "Preset de animación 3D (incluye multi-keyframe showcaseStory y orbitAndZoom)."),
                     "startPose": poseObjectSchema,
                     "endPose": poseObjectSchema,

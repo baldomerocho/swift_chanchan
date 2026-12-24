@@ -12,9 +12,16 @@ enum ViewportDragTool: String, CaseIterable, Identifiable, Sendable {
 @Observable
 @MainActor
 final class MockupSceneState {
+    var sceneComposition: SceneCompositionPreset = .single
     var selectedDevice: DeviceSpec = .iphone16Pro
     var selectedFinish: DeviceFinish = .naturalTitanium
     var customUSDZURL: URL?
+
+    // Secondary device for multi-device 3D compositions (Mac+iPhone, iPad+iPhone, iOS+Android)
+    var secondaryDevice: DeviceSpec = .iphone16Pro
+    var secondaryFinish: DeviceFinish = .naturalTitanium
+    var secondaryScreenImage: CGImage?
+    var secondaryScreenImageName: String = "Pantalla de ejemplo"
 
     var cameraPose: CameraPose = CameraPreset.heroLeft.pose
     var selectedPreset: CameraPreset? = .heroLeft
@@ -52,15 +59,85 @@ final class MockupSceneState {
     var showExportSheet: Bool = false
     var showVideoExportSheet: Bool = false
     var requestOpenScreenPicker: Bool = false
+    var requestOpenSecondaryScreenPicker: Bool = false
     var requestOpenUSDZPicker: Bool = false
     var statusMessage: String?
 
     init() {
         self.screenImage = ScreenTextureProvider.makeSampleScreenImage(for: selectedDevice)
+        self.secondaryScreenImage = ScreenTextureProvider.makeSampleScreenImage(for: secondaryDevice)
     }
 
     var isUsingCustomUSDZ: Bool {
         customUSDZURL != nil
+    }
+
+    func selectComposition(_ preset: SceneCompositionPreset) {
+        sceneComposition = preset
+        switch preset {
+        case .single:
+            cameraPose.distance = max(0.32, min(0.42, cameraPose.distance))
+        case .macAndIPhone:
+            selectedDevice = .macbookPro16
+            selectedFinish = .silverAluminum
+            secondaryDevice = .iphone16Pro
+            secondaryFinish = .naturalTitanium
+            customUSDZURL = nil
+            cameraPose.distance = 0.48
+        case .ipadAndIPhone:
+            selectedDevice = .ipadPro13
+            selectedFinish = .spaceBlack
+            secondaryDevice = .iphone16Pro
+            secondaryFinish = .naturalTitanium
+            customUSDZURL = nil
+            cameraPose.distance = 0.44
+        case .iosAndAndroid:
+            selectedDevice = .iphone16Pro
+            selectedFinish = .naturalTitanium
+            secondaryDevice = .pixel9Pro
+            secondaryFinish = .obsidian
+            customUSDZURL = nil
+            cameraPose.distance = 0.44
+        }
+        if screenImageName == "Pantalla de ejemplo" {
+            screenImage = ScreenTextureProvider.makeSampleScreenImage(for: selectedDevice)
+        }
+        if secondaryScreenImageName == "Pantalla de ejemplo" {
+            secondaryScreenImage = ScreenTextureProvider.makeSampleScreenImage(for: secondaryDevice)
+        }
+        geometryRevision += 1
+        materialRevision += 1
+        statusMessage = "Escena: \(preset.title)"
+    }
+
+    func selectSecondaryDevice(_ device: DeviceSpec) {
+        secondaryDevice = device
+        if let firstFinish = device.finishes.first {
+            secondaryFinish = firstFinish
+        }
+        if secondaryScreenImageName == "Pantalla de ejemplo" {
+            secondaryScreenImage = ScreenTextureProvider.makeSampleScreenImage(for: device)
+        }
+        geometryRevision += 1
+        materialRevision += 1
+    }
+
+    func selectSecondaryFinish(_ finish: DeviceFinish) {
+        secondaryFinish = finish
+        materialRevision += 1
+    }
+
+    func setSecondaryScreenImage(_ image: CGImage, name: String) {
+        secondaryScreenImage = image
+        secondaryScreenImageName = name
+        materialRevision += 1
+        statusMessage = "Pantalla 2: \(name)"
+    }
+
+    func restoreSecondarySampleScreen() {
+        secondaryScreenImageName = "Pantalla de ejemplo"
+        secondaryScreenImage = ScreenTextureProvider.makeSampleScreenImage(for: secondaryDevice)
+        materialRevision += 1
     }
 
     func selectDevice(_ device: DeviceSpec) {

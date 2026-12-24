@@ -41,11 +41,11 @@ Una **alternativa open-source nativa para macOS a Rotato y AppMockUp Studio**, c
 - **Barra de línea de tiempo flotante** con reproducción en tiempo real, scrubber manual y saltos rápidos `A`/`B`.
 - **Exportación determinista (`⌘⇧E`)** con `RealityRenderer` + Metal (`MSAA 4×`) y `AVAssetWriter`: **MP4 H.264**, **MP4 HEVC (H.265)** y **MOV ProRes 4444 con canal alfa transparente real** (`1080p`, `4K`, `9:16`, `1:1`). Se guarda dentro del archivo `.chan`.
 
-### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (`v0.7.0`)
+### Fase 3D — CLI (`chanchan-cli`) y Servidor MCP (`v0.8.0`)
 Binario nativo Swift compartido con el motor de Chanchan que expone **15 herramientas MCP** por `stdio` (JSON-RPC 2.0) y ejecución directa por terminal:
 - **Dispositivos:** `devices_list`, `device_capture`
 - **Proyectos `.chan`:** `project_create`, `project_inspect`
-- **Mockup 3D y Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (todos los ejes, 6 presets HDRI, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, multi-keyframe `keyframes`, títulos animados `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alfa)
+- **Mockup 3D y Video:** `mockup3d_configure`, `mockup3d_render`, `mockup3d_render_video` (escenas multi-dispositivo `sceneComposition` + dispositivo/pantalla secundaria, todos los ejes de rotación y paneo X/Y/Z, 6 presets HDRI, `environmentRotation` `0–360°`, `screenVideoPath`, `videoTime`, multi-keyframe `keyframes`, títulos animados `textOverlay`, `png`/`jpeg`/`heic`/`tiff`, MP4 H.264/HEVC, MOV ProRes 4444 alfa)
 - **Modo Recolección + Agente:** `collector_add_capture`, `collector_update_item` (convierte notas rápidas en título + descripción), `collector_reorder`, `collector_generate_slides`
 - **Tiendas & Multi-idioma:** `store_add_language`, `store_update_slide`, `store_apply_theme`, `store_export_batch`
 
@@ -63,6 +63,11 @@ Binario nativo Swift compartido con el motor de Chanchan que expone **15 herrami
 ### Fase 6 — Títulos Animados en Video y Timeline Multi-Keyframe
 - **Tipografía cinética animada** (*Lateral Izquierdo*, *Lateral Derecho*, *Superior Centrado*, *Inferior*) con *Deslizar suave*, *Rebote (Spring)*, *Línea por línea* y *Estático*, resaltado `*palabra*`, tiempos `Aparece / Desaparece` y paridad 1:1 en viewport, PNG, MP4 y ProRes 4444 transparente.
 - **Storyboard multi-keyframe** (3+ puntos con botón `+ KF`, chips navegables y eliminables) más 2 nuevos presets (*Historia 3-Tiempos* y *Órbita y Zoom*), persistido en `.chan` y controlable por MCP (`keyframes` y `textOverlay`).
+
+### Fase 7 — MacBook Pro Estilizado, Escenas Multi-Dispositivo e Inspector de 4 Pestañas
+- **MacBook Pro 16" refinado:** base y tapa ultra-delgadas, aluminio real visible en el reposamanos, pozo de teclado negro mate empotrado, altavoces punteados, trackpad Force Touch con borde fino, pies de goma, bisagra discreta y apertura de 105°.
+- **Escenas 3D multi-dispositivo:** `Individual`, `Mac + iPhone`, `iPad + iPhone` e `iOS + Android` con dispositivo, acabado y captura independientes en viewport, PNG, video, `.chan` y MCP (`v0.8.0`).
+- **Inspector simplificado en 4 pestañas** (`Escena`, `Encuadre`, `Estudio`, `Video`) con tarjetas aireadas, swatches visuales de fondo e iluminación HDRI, y controles avanzados plegables para rotación/paneo X/Y/Z y títulos en video.
 
 ---
 
