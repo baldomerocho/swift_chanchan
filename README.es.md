@@ -11,6 +11,10 @@ Una **alternativa open-source nativa para macOS a Rotato y AppMockUp Studio**, c
 > *Chanchan* significa **«similar»** en lengua maya — representado por los **gemelos del Popol Vuh** (*Hunahpú / Junajpu* e *Ixbalanqué / Xbalanke*) tallados en jade. Chanchan es un proyecto open-source independiente y no está afiliado a Rotato ni a AppMockUp Studio.
 
 <p align="center">
+  <img src="docs/assets/app-ui.png" alt="Interfaz nativa macOS de Chanchan — Estudio oscuro en Obsidiana y Jade Maya" width="880" />
+</p>
+
+<p align="center">
   <img src="docs/assets/hero-multi-device.png" alt="Escena 3D MacBook Pro 16 e iPhone 16 Pro sobre Ónix Negro y Oro en Chanchan" width="820" />
 </p>
 
